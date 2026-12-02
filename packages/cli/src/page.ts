@@ -51,6 +51,9 @@ code{font:12px var(--mono);background:var(--soft);padding:1px 6px;border-radius:
 .ln{padding:12px 12px 12px 16px;text-align:right;color:var(--mute);user-select:none;border-right:1px solid var(--line)}.code{padding:12px 16px;white-space:pre;margin:0}
 .hl{background:color-mix(in srgb,var(--med) 30%,transparent);display:inline-block;width:100%}
 .loading{color:var(--mute);padding:80px 0;text-align:center}
+details{margin-top:10px}summary{cursor:pointer;color:var(--accent);font-size:12.5px;font-weight:550}
+.step{padding:8px 0;border-top:1px dashed var(--line);font-size:12.5px}.step:first-of-type{border-top:0}
+.step small,.ev{color:var(--mute)}.ev{margin-top:3px;font-size:12px}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 @media (max-width:900px){.app{grid-template-columns:1fr}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.hero{grid-template-columns:1fr;justify-items:center}.factor{grid-template-columns:1fr 56px}.factor .bar{grid-column:1/-1;order:3}}
 </style></head><body><div class="app">
@@ -90,7 +93,11 @@ function changedTab(a){const i=a.impact,h=a.head;
 let x='<div class="card"><table><tr><th>Component</th><th>Kind</th><th>Change</th><th>Can break users</th></tr>'+i.seeds.map(d=>'<tr><td>'+loc(h,d.path,0)+(d.symbol?' <code>'+esc(d.symbol)+'</code>':'')+'</td><td>'+esc(d.kind)+'</td><td>'+esc(typeof d.change==='string'?d.change:(d.change&&d.change.kind)||'modified')+(d.note?'<br><small>'+esc(d.note)+'</small>':'')+'</td><td>'+(d.potentiallyBreaking?pill('yes','high'):pill('no'))+'</td></tr>').join('')+'</table></div>';
 if(i.insufficient.length)x+='<div class="card"><h2>Not analysable</h2><table>'+i.insufficient.map(d=>'<tr><td>'+(d.path?loc(h,d.path,0):'')+'</td><td>'+esc(d.reason)+'</td></tr>').join('')+'</table></div>';return x}
 function impactTab(a){const i=a.impact,h=a.head,cap=300;
-return '<div class="card"><table><tr><th>Component</th><th>Level</th><th>Depth</th><th>Confidence</th><th>Because</th></tr>'+i.impacts.slice(0,cap).map(m=>'<tr><td>'+loc(h,m.path,0)+(m.symbol?' <code>'+esc(m.symbol)+'</code>':'')+'</td><td>'+pill(m.level)+'</td><td>'+m.depth+'</td><td>'+pill(m.confidence)+'</td><td>'+esc(m.because)+'</td></tr>').join('')+'</table>'+(i.impacts.length>cap?'<p class="note">Showing '+cap+' of '+i.impacts.length+'. Use assess --json for all.</p>':'')+'</div>'}
+if(!i.impacts.length)return '<div class="card"><div class="empty">No affected components found in this window.</div></div>';
+const nm=id=>{const p=id.indexOf('#');return p<0?loc(h,id,0):loc(h,id.slice(0,p),0)+' <code>'+esc(id.slice(p+1))+'</code>'};
+const step=s=>'<div class="step">'+nm(s.from)+' <small>depends on</small> '+nm(s.to)+' '+pill(s.confidence)+'<br><small>'+esc(s.kind)+' via '+esc(s.rule)+(s.uses&&s.uses.length?' &middot; use: '+s.uses.map(esc).join(', '):'')+'</small>'+(s.evidence&&s.evidence.length?'<div class="ev">at '+s.evidence.map(e=>loc(h,e.path,e.line)).join(', ')+'</div>':'')+'</div>';
+const card=m=>'<div class="finding"><p>'+loc(h,m.path,0)+(m.symbol?' <code>'+esc(m.symbol)+'</code>':'')+' '+pill(m.level)+' '+pill(m.confidence)+' '+pill(m.classification)+' '+pill(m.status)+(m.potentiallyBreaking?' '+pill('can break users','high'):'')+' <small>depth '+m.depth+'</small></p><p style="margin:6px 0"><b>Why affected:</b> '+esc(m.because)+'</p><small>'+esc(m.statusReason)+'</small>'+(m.explanation?'<p style="margin:6px 0"><small>Chain: '+esc(m.explanation)+'</small></p>':'')+(m.evidence&&m.evidence.length?'<p style="margin:6px 0">'+m.evidence.map(e=>loc(h,e.path,e.line)+' <small>'+esc(e.note)+'</small>').join('<br>')+'</p>':'')+(m.chain&&m.chain.length?'<details><summary>Dependency chain, '+m.chain.length+' edge'+(m.chain.length>1?'s':'')+', from the change to this component</summary>'+m.chain.map(step).join('')+'</details>':'')+'</div>';
+return '<div class="card"><h2>Affected components</h2>'+i.impacts.slice(0,cap).map(card).join('')+(i.impacts.length>cap?'<p class="note">Showing '+cap+' of '+i.impacts.length+'. Use assess --json for all.</p>':'')+'</div>'}
 function render(){if(!cur)return;const a=cur;
 const T=[['summary','Summary'],['breaking','Breaking',a.breaking.length],['tests','Tests',a.selection.summary.selectedFiles],['changed','Changed',a.impact.seeds.length],['impact','Impacted',a.impact.impacts.length]];
 const body={summary:summaryTab,breaking:breakingTab,tests:testsTab,changed:changedTab,impact:impactTab}[tab](a);
