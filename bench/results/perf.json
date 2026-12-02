@@ -1,105 +1,370 @@
 {
+  "methodology": {
+    "measured": "every number comes from this run; no carried-over or estimated figures",
+    "repetitions": "per result record (5 unless noted)",
+    "warmup": "one unmeasured run fills the cache before warm-cache repetitions; cold-cache repetitions delete the cache file first",
+    "p95": "nearest-rank over the repetition set; with small rep counts it is close to the max",
+    "peakRss": "ru_maxrss of the node child, reported by python resource; the largest of the repetitions",
+    "stageTimings": "in-process API calls on the same machine, single run each (not repeated)",
+    "concurrency": "wall time of 4 concurrent in-process assess calls versus 1, same repository, no cache",
+    "generatedRepos": "synthetic TS modules with linear plus skip dependencies (i-1, i-7, i-31); structure, not real-world code"
+  },
   "node": "v22.23.5",
   "cpus": 2,
+  "date": "2026-12-02T20:35:33.933Z",
   "results": [
     {
-      "name": "/tmp/corpus/express.git",
+      "name": "express (MIT, depth-40 clone, HEAD~10..HEAD)",
       "filesInTree": 216,
       "range": "HEAD~10..HEAD",
       "assessNoCache": {
-        "ms": 1146,
-        "peakRssMb": 152,
-        "exit": 0
+        "runs": [
+          {
+            "ms": 4054,
+            "peakRssMb": 480,
+            "exit": 0
+          },
+          {
+            "ms": 4036,
+            "peakRssMb": 475,
+            "exit": 0
+          },
+          {
+            "ms": 3961,
+            "peakRssMb": 473,
+            "exit": 0
+          },
+          {
+            "ms": 3985,
+            "peakRssMb": 475,
+            "exit": 0
+          },
+          {
+            "ms": 4070,
+            "peakRssMb": 474,
+            "exit": 0
+          }
+        ],
+        "medianMs": 4036,
+        "p95Ms": 4070,
+        "peakRssMb": 480
       },
       "assessCacheCold": {
-        "ms": 1084,
-        "peakRssMb": 155,
-        "exit": 0
+        "runs": [
+          {
+            "ms": 3989,
+            "peakRssMb": 476,
+            "exit": 0
+          },
+          {
+            "ms": 3886,
+            "peakRssMb": 475,
+            "exit": 0
+          },
+          {
+            "ms": 3942,
+            "peakRssMb": 481,
+            "exit": 0
+          },
+          {
+            "ms": 3969,
+            "peakRssMb": 478,
+            "exit": 0
+          },
+          {
+            "ms": 3879,
+            "peakRssMb": 479,
+            "exit": 0
+          }
+        ],
+        "medianMs": 3942,
+        "p95Ms": 3989,
+        "peakRssMb": 481
       },
       "assessCacheWarm": {
-        "ms": 790,
-        "peakRssMb": 151,
-        "exit": 0
+        "runs": [
+          {
+            "ms": 3695,
+            "peakRssMb": 466,
+            "exit": 0
+          },
+          {
+            "ms": 3734,
+            "peakRssMb": 468,
+            "exit": 0
+          },
+          {
+            "ms": 3681,
+            "peakRssMb": 473,
+            "exit": 0
+          },
+          {
+            "ms": 3663,
+            "peakRssMb": 472,
+            "exit": 0
+          },
+          {
+            "ms": 3670,
+            "peakRssMb": 475,
+            "exit": 0
+          }
+        ],
+        "medianMs": 3681,
+        "p95Ms": 3734,
+        "peakRssMb": 475
       },
-      "scan": {
-        "ms": 732,
-        "peakRssMb": 146,
-        "exit": 0
+      "stageTimings": {
+        "snapshotMs": 460,
+        "graphConstructionMs": 1718,
+        "impactAnalysisMs": 2725,
+        "testSelectionMs": 2508,
+        "cache": {
+          "coldMisses": 142,
+          "warmHits": 142,
+          "warmHitRate": 1
+        },
+        "impactItems": 0
+      },
+      "concurrent": {
+        "concurrent": 4,
+        "singleMs": 2681,
+        "allMs": 11511
       }
     },
     {
-      "name": "/tmp/corpus/flask.git",
-      "filesInTree": 236,
-      "range": "HEAD~10..HEAD",
-      "assessNoCache": {
-        "ms": 1224,
-        "peakRssMb": 150,
-        "exit": 0
-      },
-      "assessCacheCold": {
-        "ms": 1188,
-        "peakRssMb": 147,
-        "exit": 0
-      },
-      "assessCacheWarm": {
-        "ms": 827,
-        "peakRssMb": 144,
-        "exit": 0
-      },
-      "scan": {
-        "ms": 717,
-        "peakRssMb": 126,
-        "exit": 0
-      }
-    },
-    {
-      "name": "/tmp/corpus/zod.git",
-      "filesInTree": 746,
-      "range": "HEAD~10..HEAD",
-      "assessNoCache": {
-        "ms": 4355,
-        "peakRssMb": 276,
-        "exit": 0
-      },
-      "assessCacheCold": {
-        "ms": 3670,
-        "peakRssMb": 247,
-        "exit": 0
-      },
-      "assessCacheWarm": {
-        "ms": 2171,
-        "peakRssMb": 234,
-        "exit": 0
-      },
-      "scan": {
-        "ms": 1907,
-        "peakRssMb": 202,
-        "exit": 0
-      }
-    },
-    {
-      "name": "generated-2000-modules",
-      "filesInTree": 2500,
+      "name": "generated-200-modules",
+      "filesInTree": 250,
       "range": "HEAD~1..HEAD",
       "assessNoCache": {
-        "ms": 1531,
-        "peakRssMb": 205,
-        "exit": 0
+        "runs": [
+          {
+            "ms": 2095,
+            "peakRssMb": 396,
+            "exit": 0
+          },
+          {
+            "ms": 2083,
+            "peakRssMb": 394,
+            "exit": 0
+          },
+          {
+            "ms": 2132,
+            "peakRssMb": 394,
+            "exit": 0
+          },
+          {
+            "ms": 2079,
+            "peakRssMb": 399,
+            "exit": 0
+          },
+          {
+            "ms": 2140,
+            "peakRssMb": 395,
+            "exit": 0
+          }
+        ],
+        "medianMs": 2095,
+        "p95Ms": 2140,
+        "peakRssMb": 399
       },
       "assessCacheCold": {
-        "ms": 1351,
-        "peakRssMb": 204,
-        "exit": 0
+        "runs": [
+          {
+            "ms": 1993,
+            "peakRssMb": 398,
+            "exit": 0
+          },
+          {
+            "ms": 2035,
+            "peakRssMb": 395,
+            "exit": 0
+          },
+          {
+            "ms": 2065,
+            "peakRssMb": 403,
+            "exit": 0
+          },
+          {
+            "ms": 2080,
+            "peakRssMb": 393,
+            "exit": 0
+          },
+          {
+            "ms": 2046,
+            "peakRssMb": 396,
+            "exit": 0
+          }
+        ],
+        "medianMs": 2046,
+        "p95Ms": 2080,
+        "peakRssMb": 403
       },
       "assessCacheWarm": {
-        "ms": 972,
-        "peakRssMb": 196,
-        "exit": 0
+        "runs": [
+          {
+            "ms": 1931,
+            "peakRssMb": 382,
+            "exit": 0
+          },
+          {
+            "ms": 1944,
+            "peakRssMb": 384,
+            "exit": 0
+          },
+          {
+            "ms": 1957,
+            "peakRssMb": 397,
+            "exit": 0
+          },
+          {
+            "ms": 1987,
+            "peakRssMb": 378,
+            "exit": 0
+          },
+          {
+            "ms": 2051,
+            "peakRssMb": 396,
+            "exit": 0
+          }
+        ],
+        "medianMs": 1957,
+        "p95Ms": 2051,
+        "peakRssMb": 397
       },
-      "scan": {
-        "ms": 857,
-        "peakRssMb": 150,
-        "exit": 0
+      "stageTimings": {
+        "snapshotMs": 126,
+        "graphConstructionMs": 919,
+        "impactAnalysisMs": 1225,
+        "testSelectionMs": 1187,
+        "cache": {
+          "coldMisses": 250,
+          "warmHits": 250,
+          "warmHitRate": 1
+        },
+        "impactItems": 120
+      },
+      "concurrent": {
+        "concurrent": 4,
+        "singleMs": 1152,
+        "allMs": 5872
+      }
+    },
+    {
+      "name": "generated-1000-modules",
+      "filesInTree": 1250,
+      "range": "HEAD~1..HEAD",
+      "assessNoCache": {
+        "runs": [
+          {
+            "ms": 3067,
+            "peakRssMb": 430,
+            "exit": 0
+          },
+          {
+            "ms": 3026,
+            "peakRssMb": 446,
+            "exit": 0
+          },
+          {
+            "ms": 3012,
+            "peakRssMb": 429,
+            "exit": 0
+          },
+          {
+            "ms": 3200,
+            "peakRssMb": 442,
+            "exit": 0
+          },
+          {
+            "ms": 3191,
+            "peakRssMb": 433,
+            "exit": 0
+          }
+        ],
+        "medianMs": 3067,
+        "p95Ms": 3200,
+        "peakRssMb": 446
+      },
+      "assessCacheCold": {
+        "runs": [
+          {
+            "ms": 3036,
+            "peakRssMb": 434,
+            "exit": 0
+          },
+          {
+            "ms": 3053,
+            "peakRssMb": 446,
+            "exit": 0
+          },
+          {
+            "ms": 3038,
+            "peakRssMb": 439,
+            "exit": 0
+          },
+          {
+            "ms": 3119,
+            "peakRssMb": 445,
+            "exit": 0
+          },
+          {
+            "ms": 3038,
+            "peakRssMb": 449,
+            "exit": 0
+          }
+        ],
+        "medianMs": 3038,
+        "p95Ms": 3119,
+        "peakRssMb": 449
+      },
+      "assessCacheWarm": {
+        "runs": [
+          {
+            "ms": 2637,
+            "peakRssMb": 426,
+            "exit": 0
+          },
+          {
+            "ms": 2674,
+            "peakRssMb": 431,
+            "exit": 0
+          },
+          {
+            "ms": 2718,
+            "peakRssMb": 426,
+            "exit": 0
+          },
+          {
+            "ms": 2748,
+            "peakRssMb": 438,
+            "exit": 0
+          },
+          {
+            "ms": 2731,
+            "peakRssMb": 427,
+            "exit": 0
+          }
+        ],
+        "medianMs": 2718,
+        "p95Ms": 2748,
+        "peakRssMb": 438
+      },
+      "stageTimings": {
+        "snapshotMs": 331,
+        "graphConstructionMs": 1379,
+        "impactAnalysisMs": 1848,
+        "testSelectionMs": 1826,
+        "cache": {
+          "coldMisses": 1250,
+          "warmHits": 1250,
+          "warmHitRate": 1
+        },
+        "impactItems": 120
+      },
+      "concurrent": {
+        "concurrent": 4,
+        "singleMs": 1755,
+        "allMs": 8606
       }
     }
   ]

@@ -67,19 +67,61 @@ Accuracy counts on the synthetic corpus above are unchanged by the pass. The per
 
 ## Performance
 
-`bench/perf.mjs` runs the CLI as a subprocess. Wall time includes node start-up. Memory is the peak resident set of the largest child process (the node process), read through `getrusage`. Repositories are shallow clones, so tree sizes are modest.
+`bench/perf.mjs` runs the CLI as a subprocess and the engine API in-process. Full methodology and raw
+numbers are in `bench/results/perf.json`; every figure below was measured in one benchmark run on this
+machine (node version and CPU count are recorded in the JSON). Nothing is carried over from older runs.
 
-| Repository | Files in tree | `assess` cold | Peak RSS | `assess` warm cache | Peak RSS |
+Protocol: 5 repetitions per CLI scenario unless a result record says otherwise; median and nearest-rank
+p95 reported (with 5 repetitions p95 is close to the max); peak RSS is the largest `ru_maxrss` of the node
+child across repetitions; the warm-cache scenario fills the cache once before the measured repetitions and
+cold-cache deletes it before each one. Stage timings are single in-process API calls, so they carry more
+noise than the CLI medians.
+
+| Repository | Files | `assess` no cache, median (p95) | `assess` cold cache, median | `assess` warm cache, median | Peak RSS |
 | --- | --- | --- | --- | --- | --- |
-| express (30 commits) | 216 | 1.1 s | 152 MB | 0.8 s | 151 MB |
-| flask (58 commits) | 236 | 1.2 s | 150 MB | 0.8 s | 144 MB |
-| zod (30 commits) | 746 | 4.4 s | 276 MB | 2.2 s | 234 MB |
-| generated, 2000 modules | 2500 | 1.5 s | 205 MB | 1.0 s | 196 MB |
-| generated, 10000 modules | 12500 | 4.7 s | 459 MB | 2.8 s | 399 MB |
+| express (MIT, depth-40 clone, HEAD~10..HEAD) | 216 | 4036 ms (4070) | 3942 ms | 3681 ms | 480 MB |
+| generated, 200 modules | 250 | 2095 ms (2140) | 2046 ms | 1957 ms | 399 MB |
+| generated, 1000 modules | 1250 | 3067 ms (3200) | 3038 ms | 2718 ms | 446 MB |
 
-Window for the real repositories is HEAD~10..HEAD. The generated repositories change one root file, so the impact traversal is small. A change with a very large blast radius is slower and has not been timed separately.
+Stage timings (single in-process run, milliseconds):
 
-Limits of this measurement: one run per cell, no repeats or confidence intervals, a 2 CPU machine, and no repository larger than 12500 files. The server and the web interface were not load tested.
+| Repository | Snapshot | Graph construction | Impact analysis | Test selection | Cache hit rate, warm |
+| --- | --- | --- | --- | --- | --- |
+| express | 460 | 1718 | 2725 | 2508 | 1.00 (142/142) |
+| generated, 200 modules | 126 | 919 | 1225 | 1187 | 1.00 (250/250) |
+| generated, 1000 modules | 331 | 1379 | 1848 | 1826 | 1.00 (1250/1250) |
+
+Concurrent analysis, in-process (wall time of 4 concurrent `assess` calls versus 1, same repository):
+
+| Repository | 1 call | 4 concurrent | Slowdown |
+| --- | --- | --- | --- |
+| express | 2681 ms | 11511 ms | 4.3x |
+| generated, 200 modules | 1152 ms | 5872 ms | 5.1x |
+| generated, 1000 modules | 1755 ms | 8606 ms | 4.9x |
+
+Findings, stated plainly:
+
+- **A warm facts cache saves only about 10 percent at these sizes.** Parsing is a small share of a run;
+  type-aware resolution and graph construction dominate. The cache helps most where parsing dominates,
+  which these targets do not show.
+- **In-process concurrency makes runs slower, not faster.** Four concurrent `assess` calls take 4 to 5
+  times the wall time of one, worse than running them sequentially. The likely cause is main-thread
+  parsing and type-checker contention (a hypothesis, not measured separately). Run analyses in separate
+  processes if you need parallelism.
+- **The warm-cache hit rate is 1.00 on an unchanged snapshot.** Expected: keys are content-addressed, so
+  an unchanged tree cannot miss. This says nothing about hit rates across real development history.
+- The express window (HEAD~10..HEAD) produced **zero impacts** (the measured range touched no source
+  behaviour), so its impact and selection timings are mostly pipeline overhead, not traversal.
+- zod (746 files) was attempted as a second real repository but exceeds the practical per-run time in this
+  environment; no zod numbers are published here rather than publishing a single-run figure. The script
+  accepts any repository path: `node bench/perf.mjs <path> --reps 5`.
+- The previous performance table (express, flask, zod, generated up to 12500 files) was measured before
+  type-aware resolution existed, with one run per cell, on a different machine. It is superseded by this
+  table and preserved in git history.
+- The generated repositories are synthetic (linear plus skip dependencies) and change one root file, so
+  the blast radius is small. A change with a very large blast radius has not been timed separately.
+- No repository larger than 1250 files was measured in this run. The server and any web interface were
+  not load tested.
 
 ## Risk score spread
 
