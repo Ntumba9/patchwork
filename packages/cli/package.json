@@ -1,0 +1,13 @@
+{
+  "name": "@patchwork/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": { "patchwork": "dist/main.js" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": { "@patchwork/engine": "0.1.0" },
+  "devDependencies": { "@types/node": "^22.0.0", "vitest": "*" }
+}
