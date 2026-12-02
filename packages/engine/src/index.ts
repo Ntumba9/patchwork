@@ -1,0 +1,18 @@
+export * from "./types.js";
+export { GitRepo, GitError, parseHunks } from "./git.js";
+export { classifyPath, detectLanguage } from "./classify.js";
+export { analyseSnapshot, computeCompleteness, type AnalyseOptions } from "./analyze.js";
+export { analyseDiff, compareSymbols, type DiffOptions } from "./diff.js";
+export { parseFiles, type ParseInput } from "./parse.js";
+export { extractTypeScript } from "./adapters/typescript.js";
+export { buildGraph, buildGraphFromFacts, type BuiltGraph, type BuildStats } from "./build-graph.js";
+export { DependencyGraph, fileId, symbolNodeId, type GraphEdge, type GraphNode, type Confidence, type EdgeKind } from "./graph.js";
+export { MemoryFactsCache, openSqliteCache, type FactsCache } from "./cache.js";
+export { analyseImpact, runImpact, dependantEdgeFilter, computeImpact, type ImpactReport, type Impact, type ImpactSeed, type ImpactOptions } from "./impact.js";
+export { discoverTests, mapTests, type DiscoveryResult, type TestFile, type TestMapping, type DiscoveredTest } from "./tests.js";
+export { selectTests, type SelectionReport, type SelectedTest, type SelectOptions } from "./select.js";
+export { detectBreaking, type BreakingFinding, type BreakingRule, type Severity } from "./breaking.js";
+export { scoreRisk, DEFAULT_SENSITIVE, THRESHOLDS, type RiskAssessment, type RiskFactor, type RiskLevel } from "./risk.js";
+export { assess, type Assessment, type AssessOptions } from "./assess.js";
+export { discoverRoutes, type Route } from "./routes.js";
+export * from "./github.js";
