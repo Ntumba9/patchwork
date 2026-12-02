@@ -1,0 +1,150 @@
+import { afterAll, describe, expect, it } from "vitest";
+import { buildGraph } from "../src/build-graph.js";
+import { analyseSnapshot } from "../src/analyze.js";
+import { GitRepo } from "../src/git.js";
+import { extractTypeScript } from "../src/adapters/typescript.js";
+import { selectTests } from "../src/select.js";
+import { discoverTests, mapTests } from "../src/tests.js";
+import { FixtureRepo } from "./fixture.js";
+
+const fxs: FixtureRepo[] = [];
+afterAll(() => fxs.forEach((f) => f.cleanup()));
+
+describe("JS and TS test call extraction", () => {
+  const calls = (src: string) => extractTypeScript("x.test.ts", src).tests ?? [];
+  it("finds nested suites and tests with modifiers", () => {
+    const t = calls(`
+describe("a", () => {
+  it("one", () => {});
+  it.skip("two", () => {});
+  describe.each([1, 2])("each %i", () => { test("inner", () => {}); });
+  it.todo("later");
+});
+test.describe("pw", () => { test("p1", async () => {}); });
+`);
+    expect(t.map((x) => `${x.kind}:${x.name}:${x.parent ?? "-"}:${x.skipped ? "skip" : ""}`)).toEqual([
+      "suite:a:-:",
+      "test:one:0:",
+      "test:two:0:skip",
+      "suite:each %i:0:",
+      "test:inner:3:",
+      "test:later:0:skip",
+      "suite:pw:-:",
+      "test:p1:6:",
+    ]);
+  });
+  it("ignores helpers named test that take no callback", () => {
+    expect(calls(`function check() { return test("x"); }\nconst r = it;\n`)).toEqual([]);
+  });
+});
+
+describe("test discovery", () => {
+  it("does not treat a test-like path without tests as a test file", async () => {
+    const fx = new FixtureRepo();
+    fxs.push(fx);
+    fx.commit("c", {
+      "src/a.ts": `export const a = 1;\n`,
+      "tests/helper.ts": `export const h = 1;\n`,
+      "tests/a.test.ts": `import { a } from "../src/a";\nimport { it } from "vitest";\nit("a", () => { a; });\n`,
+      "tests/test_x.py": `def helper():\n    pass\n`,
+      "tests/test_y.py": `import unittest\nclass Y(unittest.TestCase):\n    def test_one(self):\n        pass\n`,
+      "tests/test_z.py": `class TestZ:\n    def test_a(self): pass\n    def helper(self): pass\n\ndef test_top(): pass\n`,
+      "lib/t.ts": `import { it } from "vitest";\nit("x", () => {});\n`,
+    });
+    const repo = new GitRepo(fx.dir);
+    const snap = await analyseSnapshot(repo, "HEAD");
+    const d = discoverTests(snap);
+    expect(d.files.map((f) => `${f.path}:${f.tests.map((t) => t.name).join("|")}:${f.framework}`)).toEqual([
+      "lib/t.ts:x:vitest",
+      "tests/a.test.ts:a:vitest",
+      "tests/test_y.py:Y.test_one:unittest",
+      "tests/test_z.py:TestZ.test_a|test_top:pytest (by convention)",
+    ]);
+    expect(d.supportFiles).toEqual(["tests/helper.ts", "tests/test_x.py"]);
+    const { graph } = await buildGraph(repo, snap);
+    const m = mapTests(graph, d);
+    expect(m.mappings.find((x) => x.path === "tests/a.test.ts")!.files).toEqual(["src/a.ts"]);
+    expect(m.unmapped).toEqual(["lib/t.ts", "tests/test_y.py", "tests/test_z.py"]);
+  });
+});
+
+const BASE = {
+  "package.json": JSON.stringify({ name: "x" }),
+  "src/price.ts": `export function price(n: number) { return n * 2; }\nexport function tax(n: number) { return n / 10; }\n`,
+  "src/cart.ts": `import { price } from "./price";\nexport function total(n: number) { return price(n) + 1; }\n`,
+  "src/orphan.ts": `export function lonely() { return 1; }\n`,
+  "src/klass.ts": `export class K {\n  run() { return 1; }\n}\n`,
+  "tests/price.test.ts": `import { it, expect } from "vitest";\nimport { price } from "../src/price";\nit("price", () => { expect(price(1)).toBe(2); });\n`,
+  "tests/cart.test.ts": `import { it, expect } from "vitest";\nimport { total } from "../src/cart";\nit("total", () => { expect(total(1)).toBe(3); });\n`,
+  "tests/unrelated.test.ts": `import { it } from "vitest";\nimport { tax } from "../src/price";\nit("tax", () => { tax(1); });\n`,
+  "tests/klass.test.ts": `import { it } from "vitest";\nimport { K } from "../src/klass";\nit("k", () => { new K().run(); });\n`,
+  "py/lib.py": `def f():\n    return 1\n\ndef g():\n    return 2\n`,
+  "py/tests/test_lib.py": `from py.lib import f, g\n\ndef test_f():\n    assert f() == 1\n\ndef test_g():\n    assert g() == 2\n`,
+  "py/tests/conftest.py": `import pytest\n\n@pytest.fixture\ndef thing():\n    return 1\n`,
+  "py/__init__.py": ``,
+};
+
+async function scenario(change: Record<string, string | null>) {
+  const fx = new FixtureRepo();
+  fxs.push(fx);
+  const base = fx.commit("base", BASE);
+  const head = fx.commit("head", change);
+  return selectTests(new GitRepo(fx.dir), base, head);
+}
+
+describe("test selection", () => {
+  it("selects tests through direct and indirect dependency, not by file name", async () => {
+    const r = await scenario({ "src/price.ts": BASE["src/price.ts"].replace("n * 2", "n * 3") });
+    expect(r.selected.map((s) => `${s.path}:${s.reason}:${s.depth}`)).toEqual(["tests/price.test.ts:depends:1", "tests/cart.test.ts:depends:2"]);
+    expect(r.recommendation.mode).toBe("targeted");
+    const cart = r.selected.find((s) => s.path === "tests/cart.test.ts")!;
+    expect(cart.chain.at(-1)).toMatchObject({ to: "sym:src/price.ts#price" });
+    expect(r.summary).toMatchObject({ testFiles: 5, selectedFiles: 2, fileReduction: 0.6 });
+  });
+
+  it("selects only the Python tests that reach the changed function", async () => {
+    const r = await scenario({ "py/lib.py": BASE["py/lib.py"].replace("return 2", "return 3") });
+    const s = r.selected.find((x) => x.path === "py/tests/test_lib.py")!;
+    expect(s).toMatchObject({ allTests: false, tests: ["test_g"], reason: "depends" });
+    expect(r.selected.some((x) => x.path === "tests/price.test.ts")).toBe(false);
+  });
+
+  it("selects a changed test file as changed", async () => {
+    const r = await scenario({ "tests/unrelated.test.ts": BASE["tests/unrelated.test.ts"].replace("tax(1)", "tax(2)") });
+    expect(r.selected).toHaveLength(1);
+    expect(r.selected[0]).toMatchObject({ path: "tests/unrelated.test.ts", reason: "changed", depth: 0 });
+  });
+
+  it("reports changed code that no test reaches", async () => {
+    const r = await scenario({ "src/orphan.ts": `export function lonely() { return 2; }\n` });
+    expect(r.selected).toEqual([]);
+    expect(r.uncovered.map((u) => u.symbol)).toEqual(["lonely"]);
+    expect(r.additionalTesting.join(" ")).toContain("lonely");
+  });
+
+  it("selects by file when the graph cannot follow instance calls", async () => {
+    const r = await scenario({ "src/klass.ts": `export class K {\n  run() { return 2; }\n}\n` });
+    expect(r.selected.map((s) => s.path)).toEqual(["tests/klass.test.ts"]);
+    expect(r.notes.join(" ")).toMatch(/instance method K\.run/);
+  });
+
+  it("recommends the full suite when the effect cannot be traced", async () => {
+    const r = await scenario({ "package.json": JSON.stringify({ name: "x", dependencies: { left: "1.0.0" } }) });
+    expect(r.recommendation.mode).toBe("full");
+    expect(r.recommendation.reasons[0]).toContain("package.json");
+    const lock = await scenario({ "tsconfig.json": `{"compilerOptions":{}}` });
+    expect(lock.recommendation.mode).toBe("full");
+  });
+
+  it("selects every test under a changed conftest.py", async () => {
+    const r = await scenario({ "py/tests/conftest.py": BASE["py/tests/conftest.py"].replace("return 1", "return 2") });
+    expect(r.selected.map((s) => `${s.path}:${s.reason}`)).toContain("py/tests/test_lib.py:support-file");
+  });
+
+  it("selects nothing for a formatting-only change", async () => {
+    const r = await scenario({ "src/price.ts": BASE["src/price.ts"].replace("return n * 2;", "return   n * 2 ;") });
+    expect(r.selected).toEqual([]);
+    expect(r.recommendation.mode).toBe("targeted");
+    expect(r.notes.join(" ")).toContain("no component changed");
+  });
+});

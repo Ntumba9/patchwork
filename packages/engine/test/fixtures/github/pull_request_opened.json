@@ -1,0 +1,11 @@
+{
+  "action": "opened",
+  "number": 42,
+  "pull_request": {
+    "title": "Tighten create() signature",
+    "draft": false,
+    "base": { "ref": "main", "sha": "1111111111111111111111111111111111111111", "repo": { "full_name": "acme/shop", "clone_url": "https://github.com/acme/shop.git" } },
+    "head": { "ref": "feature/create", "sha": "2222222222222222222222222222222222222222", "repo": { "full_name": "contrib/shop", "clone_url": "https://github.com/contrib/shop.git" } }
+  },
+  "repository": { "full_name": "acme/shop" }
+}
