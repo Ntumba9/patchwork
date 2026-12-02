@@ -3,7 +3,7 @@ import { analyseSnapshot } from "../src/analyze.js";
 import { buildGraph } from "../src/build-graph.js";
 import type { DependencyGraph } from "../src/graph.js";
 import { GitRepo } from "../src/git.js";
-import { resolveTypes, type TypeRef } from "../src/type-resolve.js";
+import { resolveTypes, resolveTypesIsolated, type TypeRef } from "../src/type-resolve.js";
 import { FixtureRepo } from "./fixture.js";
 
 const fxs: FixtureRepo[] = [];
@@ -126,6 +126,30 @@ describe("type-aware member resolution", () => {
     const r = resolveTypes([f("a.ts", `export const a = 1;\n`)], NO_CONFIGS, { maxFiles: 0 });
     expect(r.stats.enabled).toBe(false);
     expect(r.stats.note).toMatch(/exceed the type resolution limit/);
+  });
+});
+
+describe("type resolution isolation", () => {
+  it("survives a pathological hierarchy that exhausts the checker's heap", async () => {
+    // 800 classes in an inheritance chain, each adding a uniquely named method: this crashed the host process
+    // with an out-of-memory error before resolution was isolated.
+    const files = [];
+    for (let i = 0; i < 800; i++) {
+      files.push({
+        path: `src/m${i}.ts`,
+        text: `${i > 0 ? `import { C${i - 1} } from "./m${i - 1}";\n` : ""}export class C${i} ${i > 0 ? `extends C${i - 1}` : ""} {\n  m${i}() {\n    ${i > 0 ? `const x = new C${i - 1}();\n    x.m${i - 1}();\n    ` : ""}return ${i};\n  }\n}\n`,
+      });
+    }
+    const r = await resolveTypesIsolated(files, NO_CONFIGS, { maxMemoryMb: 128 });
+    expect(r.stats.enabled).toBe(false);
+    expect(r.stats.note).toMatch(/failed in isolation|exited/);
+    // and the host process is alive to say so
+  }, 90000);
+
+  it("stops resolution that exceeds the time limit", async () => {
+    const r = await resolveTypesIsolated([f("a.ts", `export const a = 1;\n`)], NO_CONFIGS, { maxDurationMs: 1 });
+    expect(r.stats.enabled).toBe(false);
+    expect(r.stats.note).toMatch(/time limit/);
   });
 });
 

@@ -1,5 +1,26 @@
 # Known limitations
 
+## Resource and security hardening
+
+An honest inventory of the guards that exist and the ones that do not.
+
+Exists:
+- Every git invocation uses an argument array, a scrubbed environment, no shell, a 60 s timeout and a 512 MB output cap.
+- The Python parser is a helper process: `python3 -I` (isolated mode), environment scrubbed to PATH only, a 1 GB address-space rlimit set by the helper itself, a wall clock timeout enforced with SIGKILL, batches capped at 100 files or 4 MB, and a batch that fails is split so one bad file cannot hide its neighbours. No repository code runs; `ast.parse` only.
+- TypeScript type resolution runs in a worker thread with a 512 MB heap limit and a 60 s wall clock limit. A pathological repository disables the pass with a recorded reason instead of killing the process.
+- Type resolution also has a file cap (1500) and a source byte cap (12 MB); the snapshot analyser and diff have a per-file byte cap (1 MB default); a parse-level recursion or runaway regex has no guard beyond the file size cap.
+- Malformed and hostile files are covered by the adversarial test suite (syntax errors in both languages, pathological nesting, binary content, huge literals, symlink and submodule handling).
+- The graph algorithms are iterative (Tarjan, traversals), so deep graphs do not overflow the call stack.
+- The webhook endpoint verifies the HMAC signature before parsing, caps bodies at 1 MB, binds to loopback by default and never logs secrets.
+
+Does not exist yet:
+- No cooperative cancellation: an in-flight snapshot, graph build or assessment cannot be aborted by the caller. Timeouts only exist at the subprocess and worker boundary, not on the overall pipeline.
+- No overall memory budget for the Node process itself. The pieces are capped (parse batches, type worker, git output) but a large repository can still grow the main heap through the graph itself.
+- No per-request deadline in the developer interface or the webhook analysis queue. A very large analysis occupies its queue slot until it finishes.
+- No global repository size limit. File count and bytes are capped per concern, not in total.
+- The Python helper inherits the user's filesystem and network permissions. It only reads its stdin payload and calls `ast.parse`, but nothing enforces that at the OS level (no seccomp, no sandbox-exec). A supply-chain compromise of the helper script itself would run with user privileges.
+- Temp directories in tests and benchmarks clean themselves up; the CLI itself creates none.
+
 - Only TypeScript, JavaScript and Python are parsed. Other file types are listed as not analysable.
 - TypeScript and JavaScript parsing runs in-process on the calling thread. A single very large or pathological file cannot be interrupted mid-parse, so the file size limit (1 MB by default) is the guard. Parallel and time-limited parsing is planned for phase 8.
 - Renames are only recognised at file level, using git's rename detection. A function that is renamed inside a file appears as one deleted and one added symbol.
@@ -11,7 +32,7 @@
 ## Resolution and graph (Phase 2)
 
 - Instance method calls (`obj.method()`) in TypeScript and JavaScript are resolved by the type checker (ADR 0011): imports, aliases, factory returns and inheritance are followed. Calls on `any` or `unknown` values are matched by method name only when at most three methods share it, and a call with more than five possible overrides is recorded as a wide dispatch, not listed. Both remainders are reported on the graph and in the impact caveats. Python instance calls are still not resolved.
-- Type resolution runs the TypeScript checker in-process and shares the host's memory limit. A pathological hierarchy (an 800-class chain in which every class adds a uniquely named method) exhausted the default Node heap in testing. The file and byte caps bound but do not eliminate this; isolated execution with a memory limit is planned for the hardening phase.
+- Type resolution runs the TypeScript checker in a worker thread with its own heap limit (512 MB by default) and a wall clock limit (60 s by default). A pathological hierarchy (an 800-class chain in which every class adds a uniquely named method) exhausted the host heap before isolation; now it kills the worker and the graph is built without type edges, with the reason recorded in `BuildStats.typeResolution`.
 - Type resolution answers come from the whole repository compiling as one program. A file with type errors still gets answers, from the checker's error recovery, and those answers are only as good as that recovery.
 - An import used only inside a function produces a file-level edge, not a symbol-level one, when the binding is function-scoped.
 - Names brought in by a star import (`from x import *`, `export *` used locally) are not tracked as references. The star import itself is recorded as an UNRESOLVED edge with the reason.

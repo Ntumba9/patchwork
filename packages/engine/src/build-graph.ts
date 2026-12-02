@@ -12,7 +12,7 @@ import { PythonResolver } from "./resolve-py.js";
 import { basename } from "./resolve-types.js";
 import type { ModuleTarget } from "./resolve-types.js";
 import { TsResolver } from "./resolve-ts.js";
-import { resolveTypes, type TypeLimits, type TypeResolution, type TypeResolutionStats } from "./type-resolve.js";
+import { resolveTypesIsolated, type TypeLimits, type TypeResolution, type TypeResolutionStats } from "./type-resolve.js";
 import type { FileRecord, ImportFact, ImportName, ParseResult, SnapshotAnalysis, SymbolFact } from "./types.js";
 
 type Cursor = { path?: string; dotted?: string };
@@ -75,7 +75,7 @@ export async function buildGraph(repo: GitRepo, snapshot: SnapshotAnalysis, opti
       const buf = sources.get(f.blobSha);
       return buf ? [{ path: f.path, text: decodeSource(buf).text }] : [];
     });
-    types = resolveTypes(inputs, jsonText, options.typeLimits);
+    types = await resolveTypesIsolated(inputs, jsonText, options.typeLimits);
   }
   return buildGraphFromFacts(snapshot, jsonText, types);
 }

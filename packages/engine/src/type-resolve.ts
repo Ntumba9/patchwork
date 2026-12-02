@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { dirname } from "node:path";
+import type { Worker as NodeWorker } from "node:worker_threads";
 import ts from "typescript";
 
 /**
@@ -75,6 +76,10 @@ export interface TypeLimits {
   maxBytes?: number;
   /** Maximum overriding methods tracked per call. Above this the call is reported as a wide dispatch instead. Default 5. */
   maxOverrideTargets?: number;
+  /** Heap limit for the isolated resolver, in MB of old space. Default 512. */
+  maxMemoryMb?: number;
+  /** Wall clock limit for the isolated resolver. Default 60000 ms. */
+  maxDurationMs?: number;
 }
 
 const libCache = new Map<string, ts.SourceFile | null>();
@@ -313,3 +318,74 @@ export function resolveTypes(files: TypeFile[], configs: ReadonlyMap<string, str
     stats: { enabled: true, files: files.length, calls: stats.calls, confirmed: stats.confirmed, inferred: stats.inferred, untypedReceivers: stats.untyped, wideDispatches: stats.wide, durationMs: Math.round(performance.now() - started) },
   };
 }
+
+/**
+ * resolveTypes in a worker thread with its own heap limit and a wall clock limit. A pathological repository (a
+ * deep inheritance hierarchy exhausts the checker) kills the worker, and the caller gets an honest disabled
+ * result instead of a dead process. This is the default way buildGraph resolves types.
+ */
+export async function resolveTypesIsolated(files: TypeFile[], configs: ReadonlyMap<string, string>, limits: TypeLimits = {}): Promise<TypeResolution> {
+  if (files.length === 0) return NO_RESOLUTION("no TypeScript or JavaScript files");
+  const timeoutMs = limits.maxDurationMs ?? 60_000;
+  const { Worker } = await import("node:worker_threads");
+  const ext = import.meta.url.endsWith(".ts") ? ".ts" : ".js";
+  const workerUrl = new URL(`./type-resolve-worker${ext}`, import.meta.url);
+  // One pooled worker at the default memory limit, reused across calls so the compiler's lib files are parsed
+  // once per process, not once per graph. A custom memory limit gets a dedicated worker. A worker that errors,
+  // exits or is terminated on timeout is dropped; the next call spawns a fresh one.
+  let worker: NodeWorker;
+  let pooledUse = false;
+  if (limits.maxMemoryMb === undefined && pooledWorker !== null && !poolBusy) {
+    worker = pooledWorker;
+    pooledUse = true;
+    poolBusy = true;
+  } else {
+    worker = new Worker(workerUrl, { resourceLimits: { maxOldGenerationSizeMb: limits.maxMemoryMb ?? 512 } });
+    if (!pooledUse && limits.maxMemoryMb === undefined && pooledWorker === null) {
+      pooledWorker = worker;
+      worker.unref(); // never keep the process alive while idle
+      pooledUse = true;
+      poolBusy = true;
+    }
+  }
+  const drop = () => {
+    if (pooledWorker === worker) pooledWorker = null;
+  };
+  try {
+    worker.ref();
+    return await new Promise<TypeResolution>((resolve) => {
+      const timer = setTimeout(() => {
+        drop();
+        void worker.terminate();
+        resolve(NO_RESOLUTION(`type resolution exceeded the time limit of ${timeoutMs} ms and was stopped`, files.length));
+      }, timeoutMs);
+      worker.once("message", (r: TypeResolution) => {
+        clearTimeout(timer);
+        resolve(r);
+      });
+      worker.once("error", (e) => {
+        clearTimeout(timer);
+        drop();
+        resolve(NO_RESOLUTION(`type resolution failed in isolation: ${e.message}`, files.length));
+      });
+      worker.once("exit", (code) => {
+        clearTimeout(timer);
+        drop();
+        if (code !== 0) resolve(NO_RESOLUTION(`type resolution worker exited with code ${code}`, files.length));
+      });
+      worker.postMessage({ files, configs: [...configs], limits });
+    });
+  } finally {
+    if (pooledUse && pooledWorker === worker) {
+      poolBusy = false;
+      worker.unref();
+    } else if (!pooledUse) {
+      void worker.terminate();
+    } else {
+      poolBusy = false;
+    }
+  }
+}
+
+let pooledWorker: NodeWorker | null = null;
+let poolBusy = false;
