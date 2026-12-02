@@ -80,6 +80,25 @@ Status: `confirmed` and `uncertain` are counted in `impacts` and `affectedFiles`
 - **Risk** (`scoreRisk`). A sum of named factors, each with points, a maximum and the arithmetic behind it: blast radius, dependency depth, public interface changes, security-sensitive paths, database schema, dependency changes, test coverage, dependency uncertainty. Score 0 to 100 maps to LOW (under 25), MEDIUM (25), HIGH (50) and CRITICAL (75). Weights are heuristics and say so in every report. Historical failure data is not a factor.
 - **One pass.** `assess` runs impact once and feeds selection, breaking changes and risk from it.
 
+## Facts cache consistency
+
+`FactsCache` stores per-blob parse results, keyed by analyser version, file extension and blob SHA, so
+unchanged files are never parsed twice and a changed file is always a miss. The SQLite implementation
+(`openSqliteCache`) gives these guarantees, each covered by cache.test.ts:
+
+- Every write is one atomic `INSERT OR REPLACE` in autocommit: an interrupted run keeps every write it
+  completed and can never leave a partial row.
+- WAL with a 5 s busy timeout plus a retry loop: concurrent readers never block, and concurrent writers on
+  one file (two processes, or two analyses in one process) serialise instead of failing. A writer that still
+  cannot get through degrades to no-op, reports why through `degraded()` (the CLI prints a warning) and the
+  analysis completes uncached.
+- Entries from a different analyser version are purged on open. A row whose JSON does not parse is deleted
+  and reported as a miss. A file that is not a readable database is renamed aside and recreated.
+- `get`/`set` after `close` throw instead of touching a closed handle; `close` is idempotent.
+
+Not guaranteed: durability of the last commits across an OS crash (`synchronous = NORMAL`), and use over
+network filesystems. The cache holds derived facts only, never source text, so deleting it is always safe.
+
 ## Decisions that shape the code
 
 - **No checkout.** Blobs are read by object id. Repository hooks, filters, symlinks and path traversal never come into play, and a snapshot is identified by a commit SHA alone. Every git call uses an argument array, a scrubbed environment and no shell. Revisions are validated and passed after `--end-of-options`.

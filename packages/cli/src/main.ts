@@ -53,6 +53,9 @@ async function main(argv: string[]): Promise<number> {
     throw e;
   } finally {
     cache?.close();
+    const degraded = cache?.degraded?.();
+    if (degraded) process.stderr.write(`warning: ${degraded}; the run completed without caching
+`);
   }
 }
 
