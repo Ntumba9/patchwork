@@ -47,7 +47,7 @@ export interface GraphEdge {
   evidence: Evidence[];
   /** Number of source locations that support the edge, which may exceed evidence.length. */
   count: number;
-  meta?: { typeOnly?: boolean; lazy?: boolean; use?: string; reason?: string; names?: string[] };
+  meta?: { typeOnly?: boolean; lazy?: boolean; use?: string; uses?: string[]; reason?: string; names?: string[] };
 }
 
 export type Direction = "out" | "in";
@@ -96,9 +96,10 @@ export class DependencyGraph {
       const typeOnly = Boolean(existing.meta?.typeOnly) && Boolean(edge.meta?.typeOnly);
       const lazy = Boolean(existing.meta?.lazy) && Boolean(edge.meta?.lazy);
       const names = new Set([...(existing.meta?.names ?? []), ...(edge.meta?.names ?? [])]);
-      const { typeOnly: _t, lazy: _l, names: _n, ...rest } = existing.meta ?? {};
-      void _t; void _l; void _n;
-      const merged = { ...rest, ...(typeOnly ? { typeOnly } : {}), ...(lazy ? { lazy } : {}), ...(names.size ? { names: [...names].sort() } : {}) };
+      const uses = new Set([...(existing.meta?.uses ?? []), ...(edge.meta?.uses ?? [])]);
+      const { typeOnly: _t, lazy: _l, names: _n, uses: _u, ...rest } = existing.meta ?? {};
+      void _t; void _l; void _n; void _u;
+      const merged = { ...rest, ...(typeOnly ? { typeOnly } : {}), ...(lazy ? { lazy } : {}), ...(names.size ? { names: [...names].sort() } : {}), ...(uses.size ? { uses: [...uses].sort() } : {}) };
       if (Object.keys(merged).length > 0) existing.meta = merged;
       else delete existing.meta;
       return existing;

@@ -1,6 +1,6 @@
 # Benchmarks
 
-Everything here is produced by scripts in `bench/` and the raw output is in `bench/results/`. Numbers were measured on a 2 CPU sandbox with Node 22 and Python 3.10, analyzer version 0.5.2. Treat them as a record of one environment, not a promise.
+Everything here is produced by scripts in `bench/` and the raw output is in `bench/results/`. Numbers were measured on a 2 CPU sandbox with Node 22 and Python 3.10, analyzer version 0.5.3 (accuracy figures re-measured after the impact classification change). Treat them as a record of one environment, not a promise.
 
 Reproduce:
 
@@ -30,7 +30,7 @@ Ground truth:
 | Measure | Python | TypeScript |
 | --- | --- | --- |
 | Dependency detection precision / recall | 1.00 / 1.00 (793 edges) | 1.00 / 1.00 (941 edges) |
-| Impact precision / recall | 0.89 / 1.00 | 0.83 / 1.00 |
+| Impact precision / recall | 1.00 / 1.00 (209 tp, 0 fp) | 1.00 / 1.00 (220 tp, 0 fp) |
 | Test selection precision / recall | 1.00 / 1.00 | 1.00 / 1.00 |
 | Mutations where an affected test was missed | 0 of 30 | 0 of 30 |
 | Test files skipped | 85.1 percent | 86.5 percent |
@@ -38,7 +38,7 @@ Ground truth:
 How to read this:
 
 - The repositories are synthetic and regular. Perfect dependency detection here says the resolver handles these constructs. It says nothing about real code with aliases, generated files or dynamic loading.
-- Impact precision is below 1 on purpose. A function that is imported but never called is reported as impacted, because an import is a dependency. This is the safe direction.
+- Before the classification change, impact precision was 0.8856 (Python) and 0.8302 (TypeScript), recall 1.00. Every false positive was a module that imports a function and never calls it. Such a file is now listed as `import-only` and is not counted as affected, so precision is 1.00 here. This is a statement about the generator: it contains exactly one kind of false positive, and that kind is now handled. It is not evidence of 1.00 precision on real code. Real repositories have other false-positive sources (type-only users, inherited members, dynamic use) that this benchmark does not contain. Those are covered by targeted tests in `packages/engine/test/precision.test.ts`, not by this benchmark.
 - The first run of this benchmark on TypeScript had impact recall 0.68 and missed an affected test in 6 of 30 mutations. The cause was a real bug: `const { f } = require("./m")` created a local symbol that shadowed the import binding. It is fixed and covered by regression tests. The benchmark found it, not a review.
 - Not measured: Python repositories using decorators, metaclasses or `importlib`, TypeScript path aliases, monorepo package imports, and dynamic imports inside functions (a known gap, see LIMITATIONS).
 

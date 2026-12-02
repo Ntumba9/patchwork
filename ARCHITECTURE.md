@@ -50,6 +50,20 @@ FileFacts (per blob, cached) --> resolvers --> buildGraph --> DependencyGraph
 - **Insufficient information.** Reported, never hidden: changed source, config or schema files that were not analysed, files with syntax errors, star imports of a changed module, repository-wide dynamic imports, and changed instance methods.
 - **Dependency and import changes.** Added and removed import specifiers per file, and added, removed and changed dependencies in `package.json` and `requirements*.txt`.
 
+### Impact classification and evidence
+
+Every impact carries a `classification`, a `status`, a `statusReason`, an `explanation`, per-edge `evidence` (file, line, what happens there) and the edge `chain`.
+
+| Classification | Meaning |
+| --- | --- |
+| `direct_reference` | uses the changed component through a confirmed edge (call, new, read) |
+| `transitive_reference` | uses something that uses it, confirmed edges only |
+| `import_dependency` | imports the changed symbol or module. For a symbol it counts only if the import breaks or the file also uses it. For a module it is a load-time dependency |
+| `structural_dependency` | extends or implements the changed class or interface |
+| `uncertain_dependency` | an edge on the path is inferred or unresolved (star import, name from an unfollowed re-export, import bound inside a function, type use of a component with an inferred type) |
+
+Status: `confirmed` and `uncertain` are counted in `impacts` and `affectedFiles`. `import-only` (imports a changed symbol, no use found) and `type-only` (only a type use of a function whose declared type cannot change with its body) are listed in `excluded` and `nonImpactedFiles` and are not counted. Uncertain results are kept for recall and never shown as confirmed (`uncertainFiles`). A file that imports a changed symbol and also contains an affected component stays on the list as a file. Test selection uses `impacts`, so an unused import no longer selects a test.
+
 ## Phase 4: test discovery and selection
 
 - **Discovery** (`discoverTests`). JavaScript and TypeScript: `describe`/`it`/`test` calls (with `.only`, `.skip`, `.each`, `test.describe`) are extracted by the adapter. A file counts as a test file when it has such calls and either sits at a test-like path or imports a known framework. Python: `test*` functions and methods of `Test*` classes (or any class in a file that imports unittest) at test-like paths. A test-like path with no tests is a support file, not a test file. File names alone never select anything.

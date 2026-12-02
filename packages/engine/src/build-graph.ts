@@ -467,6 +467,7 @@ export function buildGraphFromFacts(snapshot: SnapshotAnalysis, jsonText: Readon
         confidence,
         rule,
         evidence: [{ path, line: ref.line, note: ref.use }],
+        meta: { uses: [ref.use] },
       });
     }
   }

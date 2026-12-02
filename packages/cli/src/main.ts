@@ -154,9 +154,11 @@ async function run(command: string, repo: GitRepo, values: Record<string, string
     ];
     if (r.impacts.length) lines.push("", "affected:");
     for (const i of r.impacts) {
-      lines.push(`  ${i.level.padEnd(8)} ${i.symbol ? `${i.symbol} (${i.path})` : i.path}  [${i.confidence}${i.potentiallyBreaking ? ", potentially breaking" : ""}]  because ${i.because}`);
+      lines.push(`  ${i.level.padEnd(8)} ${i.symbol ? `${i.symbol} (${i.path})` : i.path}  [${i.classification}, ${i.status}, ${i.confidence}${i.potentiallyBreaking ? ", potentially breaking" : ""}]  because ${i.because}`);
+      lines.push(`      why: ${i.statusReason}`);
       for (const st of i.chain) lines.push(`      ${st.kind} ${st.from.replace(/^(file|sym):/, "")} -> ${st.to.replace(/^(file|sym):/, "")} @ ${st.evidence[0] ? `${st.evidence[0].path}:${st.evidence[0].line}` : "?"} (${st.rule})`);
     }
+    if (r.excluded.length) lines.push("", "found but not counted as affected:", ...r.excluded.map((x) => `  ${x.symbol ? `${x.symbol} (${x.path})` : x.path}  [${x.classification}, ${x.status}]  ${x.statusReason}`));
     if (r.importChanges.length) lines.push("", "import changes:", ...r.importChanges.map((c) => `  ${c.path}: +${c.added.length} -${c.removed.length}${c.added.length ? " added " + c.added.join(", ") : ""}${c.removed.length ? " removed " + c.removed.join(", ") : ""}`));
     if (r.dependencyChanges.length) lines.push("", "dependency changes:", ...r.dependencyChanges.map((d) => `  ${d.kind} ${d.name} ${d.before ?? ""}${d.before && d.after ? " -> " : ""}${d.after ?? ""} (${d.path})`));
     if (r.insufficient.length) lines.push("", "insufficient information:", ...r.insufficient.map((x) => `  ${x.path ? x.path + ": " : ""}${x.reason}`));

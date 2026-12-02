@@ -26,6 +26,8 @@ export interface ImpactSeed {
   /** Graph in which dependants were looked up: deleted components are looked up in the base graph. */
   graph: "base" | "head";
   note?: string;
+  /** True when the component declares its own type (return type or annotated variable), so a body-only change cannot alter it. */
+  typed?: boolean;
 }
 
 export interface ImpactStep {
@@ -35,6 +37,34 @@ export interface ImpactStep {
   rule: string;
   confidence: Confidence;
   evidence: { path: string; line: number }[];
+  /** How the source uses the target on this edge (call, new, read, type, extends, implements), when known. */
+  uses?: string[];
+}
+
+/**
+ * Why a component is on the impact list.
+ * - direct_reference: it uses the changed component (call, instantiation, read) and the edge is confirmed.
+ * - transitive_reference: it uses something that uses the changed component, through confirmed edges only.
+ * - import_dependency: it imports the changed component or module. For a changed symbol this only matters if the import breaks
+ *   (deleted or un-exported symbol) or the file also uses it. For a changed module it is a load-time dependency.
+ * - structural_dependency: it extends or implements the changed class or interface.
+ * - uncertain_dependency: some edge on the path is inferred or unresolved, so the relationship is not confirmed.
+ */
+export type ImpactClassification = "direct_reference" | "transitive_reference" | "import_dependency" | "structural_dependency" | "uncertain_dependency";
+
+/**
+ * - confirmed: counted as affected.
+ * - uncertain: counted as affected, but the relationship is not established. Kept for recall, never presented as confirmed.
+ * - import-only: imports a changed symbol and no use was found. Not counted as affected.
+ * - type-only: only refers to the changed component as a type, and the change cannot alter its declared type. Not counted as affected.
+ */
+export type ImpactStatus = "confirmed" | "uncertain" | "import-only" | "type-only";
+
+export interface ImpactEvidence {
+  path: string;
+  line: number;
+  /** What happens at this location, for example "calls PaymentService.charge". */
+  note: string;
 }
 
 export interface Impact {
@@ -48,6 +78,14 @@ export interface Impact {
   /** Direct dependant of a seed whose change can break its users. */
   potentiallyBreaking: boolean;
   because: string;
+  classification: ImpactClassification;
+  status: ImpactStatus;
+  /** One sentence on why the status and classification were assigned. */
+  statusReason: string;
+  /** Plain-language dependency chain, nearest the changed component last. */
+  explanation: string;
+  /** Source locations along the chain, one per edge. */
+  evidence: ImpactEvidence[];
   /** Edges from the changed component to this node, in the direction of dependency (this node depends on the changed component). */
   chain: ImpactStep[];
 }
@@ -78,8 +116,16 @@ export interface ImpactReport {
   head: string;
   maxDepth: number;
   seeds: ImpactSeed[];
+  /** Components counted as affected: confirmed and uncertain. */
   impacts: Impact[];
+  /** Components found but not counted as affected (import-only, type-only), kept so the reasoning can be audited. */
+  excluded: Impact[];
+  /** Files with an affected component (confirmed or uncertain). */
   affectedFiles: string[];
+  /** Subset of affectedFiles where every impact is uncertain. */
+  uncertainFiles: string[];
+  /** Files that import a changed symbol without using it, or only refer to it as a type. */
+  nonImpactedFiles: { path: string; status: ImpactStatus; reason: string }[];
   importChanges: ImportChange[];
   dependencyChanges: DependencyChange[];
   /** Changed files that were not analysed at the symbol level, or findings the graph cannot settle. */
@@ -92,6 +138,9 @@ export interface ImpactReport {
     potentiallyBreaking: number;
     insufficient: number;
     affectedFiles: number;
+    uncertain: number;
+    excluded: number;
+    byClassification: Record<ImpactClassification, number>;
   };
   durationMs: number;
 }
@@ -271,30 +320,50 @@ export function computeImpact(diff: DiffAnalysis, baseSnap: SnapshotAnalysis, he
   }
 
   const impacts = new Map<string, Impact>();
+  const STATUS_RANK: Record<ImpactStatus, number> = { confirmed: 3, uncertain: 2, "import-only": 1, "type-only": 0 };
+  const isTypeUse = (e: GraphEdge) => Boolean(e.meta?.typeOnly) || (e.meta?.uses !== undefined && e.meta.uses.length > 0 && e.meta.uses.every((u) => u === "type"));
   const record = (graph: DependencyGraph, hits: Map<string, import("./graph.js").TraversalHit>, seedNodes: Map<string, ImpactSeed>) => {
     for (const id of hits.keys()) {
-      const edges = graph.explain(hits, id);
-      const first = edges[0]!;
-      const seed = seedNodes.get(first.to) as ImpactSeed; // edges point from dependant to dependency
-      const hit = hits.get(id)!;
+      let edges = graph.explain(hits, id);
+      // A file reached through an import may also use something that is affected. Prefer that real use as the explanation.
+      const own = edges[edges.length - 1]!;
+      if (id.startsWith("file:") && own.kind === "IMPORTS_SYMBOL") {
+        let best: { e: GraphEdge; d: number } | undefined;
+        for (const e of graph.outgoing(id)) {
+          if (e.kind !== "REFERENCES" && e.kind !== "EXTENDS" && e.kind !== "IMPLEMENTS") continue;
+          const d = seedNodes.has(e.to) ? 0 : hits.get(e.to)?.depth;
+          if (d !== undefined && (!best || d < best.d)) best = { e, d };
+        }
+        if (best) edges = [...(seedNodes.has(best.e.to) ? [] : graph.explain(hits, best.e.to)), best.e];
+      }
+      const seed = seedNodes.get(edges[0]!.to) as ImpactSeed; // edges point from dependant to dependency
+      const depth = edges.length;
       const conf = edges.reduce<Confidence>((acc, e) => (RANK[e.confidence] < RANK[acc] ? e.confidence : acc), "CONFIRMED");
-      const steps: ImpactStep[] = [...edges].reverse().map((e) => ({ from: e.from, to: e.to, kind: e.kind, rule: e.rule, confidence: e.confidence, evidence: e.evidence.map((x) => ({ path: x.path, line: x.line })) }));
-      const direct = hit.depth === 1;
+      const steps: ImpactStep[] = [...edges].reverse().map((e) => ({ from: e.from, to: e.to, kind: e.kind, rule: e.rule, confidence: e.confidence, evidence: e.evidence.map((x) => ({ path: x.path, line: x.line })), ...(e.meta?.uses ? { uses: e.meta.uses } : {}) }));
+      const verdict = classifyImpact(edges, seed, isTypeUse);
+      const direct = depth === 1;
       const impact: Impact = {
         node: id,
         path: pathOfNode(id),
         ...(symbolOfNode(id) ? { symbol: symbolOfNode(id)! } : {}),
         level: direct ? "direct" : "indirect",
-        depth: hit.depth,
+        depth,
         confidence: conf,
         potentiallyBreaking: direct && seed.potentiallyBreaking,
         because: `${seed.change} ${seed.symbol ?? seed.path}`,
+        classification: verdict.classification,
+        status: verdict.status,
+        statusReason: verdict.reason,
+        explanation: explainChain(steps),
+        evidence: evidenceOf(edges),
         chain: steps,
       };
-      const key = id;
-      const prev = impacts.get(key);
-      const better = !prev || impact.depth < prev.depth || (impact.depth === prev.depth && RANK[impact.confidence] > RANK[prev.confidence]);
-      if (better) impacts.set(key, { ...impact, potentiallyBreaking: impact.potentiallyBreaking || (prev?.depth === impact.depth && prev.potentiallyBreaking) });
+      const prev = impacts.get(id);
+      const better =
+        !prev ||
+        STATUS_RANK[impact.status] > STATUS_RANK[prev.status] ||
+        (impact.status === prev.status && (impact.depth < prev.depth || (impact.depth === prev.depth && RANK[impact.confidence] > RANK[prev.confidence])));
+      if (better) impacts.set(id, { ...impact, potentiallyBreaking: impact.potentiallyBreaking || (prev?.depth === impact.depth && prev.potentiallyBreaking) });
       else if (impact.potentiallyBreaking && prev.depth === impact.depth) prev.potentiallyBreaking = true;
     }
   };
@@ -308,24 +377,56 @@ export function computeImpact(diff: DiffAnalysis, baseSnap: SnapshotAnalysis, he
   for (const side of ["head", "base"] as const) {
     const graph = side === "head" ? headGraph : baseGraph;
     const moduleLevel = moduleLevelFilesOf(graph);
+    const typedSeeds = new Map<string, ImpactSeed>();
     const symbolSeeds = new Map<string, ImpactSeed>();
     const fileSeeds = new Map<string, ImpactSeed>();
     for (const s of seeds) {
       if (s.graph !== side || s.change === "added" || !graph.nodes.has(s.node)) continue;
-      (s.node.startsWith("sym:") ? symbolSeeds : fileSeeds).set(s.node, s);
+      if (!s.node.startsWith("sym:")) fileSeeds.set(s.node, s);
+      else if (s.typed && s.change === "modified") typedSeeds.set(s.node, s);
+      else symbolSeeds.set(s.node, s);
     }
-    if (symbolSeeds.size) {
-      const hits = graph.traverse([...symbolSeeds.keys()], {
-        direction: "in",
-        maxDepth,
-        edgeFilter: (e: GraphEdge) => SYMBOL_EDGES.has(e.kind) || (e.kind === "IMPORTS" && moduleLevel.has(e.to)),
-      });
-      record(graph, hits, symbolSeeds);
+    const symbolFilter = (e: GraphEdge) => SYMBOL_EDGES.has(e.kind) || (e.kind === "IMPORTS" && moduleLevel.has(e.to));
+    if (symbolSeeds.size) record(graph, graph.traverse([...symbolSeeds.keys()], { direction: "in", maxDepth, edgeFilter: symbolFilter }), symbolSeeds);
+    if (typedSeeds.size) {
+      // The declared type cannot change with the body, so references that only use the component as a type are
+      // not followed. A second pass without the exclusion lists them as type-only, so the decision stays visible.
+      record(graph, graph.traverse([...typedSeeds.keys()], { direction: "in", maxDepth, edgeFilter: (e: GraphEdge) => symbolFilter(e) && !isTypeUse(e) }), typedSeeds);
+      const probe = graph.traverse([...typedSeeds.keys()], { direction: "in", maxDepth, edgeFilter: symbolFilter });
+      record(graph, new Map([...probe].filter(([id]) => !impacts.has(id))), typedSeeds);
     }
-    if (fileSeeds.size) {
-      const hits = graph.traverse([...fileSeeds.keys()], { direction: "in", maxDepth, edgeFilter: (e: GraphEdge) => e.kind === "IMPORTS" || e.kind === "REFERENCES" || e.kind === "IMPORTS_SYMBOL" });
-      record(graph, hits, fileSeeds);
-    }
+    if (fileSeeds.size) record(graph, graph.traverse([...fileSeeds.keys()], { direction: "in", maxDepth, edgeFilter: (e: GraphEdge) => e.kind === "IMPORTS" || e.kind === "REFERENCES" || e.kind === "IMPORTS_SYMBOL" }), fileSeeds);
+  }
+
+  // Names that cannot be resolved in a file that imports a changed module: the file may use the changed code.
+  const seedsByPath = new Map<string, ImpactSeed[]>();
+  for (const s of seeds) if (s.change !== "added") seedsByPath.set(s.path, [...(seedsByPath.get(s.path) ?? []), s]);
+  for (const e of headGraph.edges) {
+    if (e.kind !== "UNRESOLVED") continue;
+    const reason = String(e.meta?.reason ?? "");
+    if (!reason.startsWith("star import") && !reason.startsWith("name may come from a re-export")) continue;
+    const line = e.evidence[0]?.line;
+    const imp = headGraph.outgoing(e.from).find((x) => x.kind === "IMPORTS" && x.evidence.some((ev) => ev.line === line) && seedsByPath.has(pathOfNode(x.to)));
+    if (!imp) continue;
+    const seed = seedsByPath.get(pathOfNode(imp.to))![0]!;
+    if (impacts.has(e.from) && impacts.get(e.from)!.status === "confirmed") continue;
+    const step: ImpactStep = { from: e.from, to: imp.to, kind: "IMPORTS", rule: "unresolved-name", confidence: "UNRESOLVED", evidence: [{ path: pathOfNode(e.from), line: line ?? 0 }] };
+    const unresolved: Impact = {
+      node: e.from,
+      path: pathOfNode(e.from),
+      level: "direct",
+      depth: 1,
+      confidence: "UNRESOLVED",
+      potentiallyBreaking: false,
+      because: `${seed.change} ${seed.symbol ?? seed.path}`,
+      classification: "uncertain_dependency",
+      status: "uncertain",
+      statusReason: `${reason}, so it cannot be established whether ${pathOfNode(e.from)} uses the changed code in ${pathOfNode(imp.to)}`,
+      explanation: `${pathOfNode(e.from)} imports ${pathOfNode(imp.to)} with names the analysis cannot resolve`,
+      evidence: [{ path: pathOfNode(e.from), line: line ?? 0, note: `imports from ${pathOfNode(imp.to)}: ${reason}` }],
+      chain: [step],
+    };
+    if (!impacts.has(e.from)) impacts.set(e.from, unresolved);
   }
 
   // Changed components are not their own dependants.
@@ -356,8 +457,28 @@ export function computeImpact(diff: DiffAnalysis, baseSnap: SnapshotAnalysis, he
     }
   }
 
-  const impactList = [...impacts.values()].sort((a, b) => a.depth - b.depth || a.node.localeCompare(b.node));
-  const affectedFiles = [...new Set(impactList.map((i) => i.path).filter((p) => !seeds.some((s) => s.path === p && s.change === "deleted")))].sort();
+  const all = [...impacts.values()].sort((a, b) => a.depth - b.depth || a.node.localeCompare(b.node));
+  const counted = (i: Impact) => i.status === "confirmed" || i.status === "uncertain";
+  // A file that imports a changed symbol and also contains affected components is affected as a file. Its import entry stays on the list.
+  const affectedPaths = new Set(all.filter(counted).map((i) => i.path));
+  for (const [idx, i] of all.entries()) {
+    if (counted(i) || !i.node.startsWith("file:") || !affectedPaths.has(i.path)) continue;
+    const through = all.filter((x) => counted(x) && x.path === i.path && x.node !== i.node).map((x) => x.symbol ?? x.path).slice(0, 3).join(", ");
+    all[idx] = { ...i, status: "confirmed", statusReason: `imports the changed component and the file also contains affected components (${through})` };
+  }
+  const impactList = all.filter(counted);
+  const excluded = all.filter((i) => !counted(i));
+  const notDeleted = (p: string) => !seeds.some((s) => s.path === p && s.change === "deleted");
+  const affectedFiles = [...new Set(impactList.map((i) => i.path).filter(notDeleted))].sort();
+  const uncertainFiles = affectedFiles.filter((p) => {
+    const here = impactList.filter((i) => i.path === p);
+    const components = here.filter((i) => i.node.startsWith("sym:"));
+    return (components.length > 0 ? components : here).every((i) => i.status === "uncertain");
+  });
+  const nonImpacted = new Map<string, { path: string; status: ImpactStatus; reason: string }>();
+  for (const i of excluded) if (!affectedFiles.includes(i.path) && !nonImpacted.has(i.path)) nonImpacted.set(i.path, { path: i.path, status: i.status, reason: i.statusReason });
+  const byClassification: Record<ImpactClassification, number> = { direct_reference: 0, transitive_reference: 0, import_dependency: 0, structural_dependency: 0, uncertain_dependency: 0 };
+  for (const i of impactList) byClassification[i.classification]++;
   const seen = new Set<string>();
   const uniqueInsufficient = insufficient.filter((i) => (seen.has(`${i.path}|${i.reason}`) ? false : (seen.add(`${i.path}|${i.reason}`), true)));
   return {
@@ -367,7 +488,10 @@ export function computeImpact(diff: DiffAnalysis, baseSnap: SnapshotAnalysis, he
     maxDepth,
     seeds: seeds.sort((a, b) => a.node.localeCompare(b.node)),
     impacts: impactList,
+    excluded,
     affectedFiles,
+    uncertainFiles,
+    nonImpactedFiles: [...nonImpacted.values()].sort((a, b) => a.path.localeCompare(b.path)),
     importChanges: importChanges.sort((a, b) => a.path.localeCompare(b.path)),
     dependencyChanges: [],
     insufficient: uniqueInsufficient,
@@ -379,6 +503,9 @@ export function computeImpact(diff: DiffAnalysis, baseSnap: SnapshotAnalysis, he
       potentiallyBreaking: impactList.filter((i) => i.potentiallyBreaking).length,
       insufficient: uniqueInsufficient.length,
       affectedFiles: affectedFiles.length,
+      uncertain: impactList.filter((i) => i.status === "uncertain").length,
+      excluded: excluded.length,
+      byClassification,
     },
     durationMs: 0,
   };
@@ -436,5 +563,65 @@ function seedFromChange(
     potentiallyBreaking: breaking,
     graph: side,
     ...(sym.isStatic ? { note: "static" } : {}),
+    ...((sym.kind === "function" || sym.kind === "method") && sym.returnType !== undefined || (sym.kind === "variable" && sym.signature !== undefined) ? { typed: true } : {}),
   });
+}
+
+const VERB: Record<string, string> = { call: "calls", new: "instantiates", read: "reads", type: "uses as a type", extends: "extends", implements: "implements" };
+
+function shortName(id: string): string {
+  return symbolOfNode(id) ?? pathOfNode(id);
+}
+
+function describeEdge(e: { from: string; to: string; kind: string; uses?: string[] | undefined }): string {
+  const verb = e.kind === "IMPORTS_SYMBOL" ? "imports" : e.kind === "IMPORTS" ? "imports module" : e.kind === "EXTENDS" ? "extends" : e.kind === "IMPLEMENTS" ? "implements" : (e.uses ?? []).map((u) => VERB[u] ?? u).join("/") || "references";
+  return `${shortName(e.from)} (${pathOfNode(e.from)}) ${verb} ${shortName(e.to)}`;
+}
+
+function explainChain(steps: ImpactStep[]): string {
+  return steps.map((s) => describeEdge(s)).join(", and ");
+}
+
+function evidenceOf(edges: GraphEdge[]): ImpactEvidence[] {
+  return [...edges].reverse().map((e) => {
+    const ev = e.evidence[0];
+    return { path: ev?.path ?? pathOfNode(e.from), line: ev?.line ?? 0, note: describeEdge({ from: e.from, to: e.to, kind: e.kind, ...(e.meta?.uses ? { uses: e.meta.uses } : {}) }) };
+  });
+}
+
+/**
+ * Classifies one dependency chain. Edges run from the changed component outwards, so edges[0] ends at the seed.
+ * Rules, in order: any inferred or unresolved edge makes the result uncertain. A module-level seed (top-level code or a
+ * deleted file) reaches its importers by load order. For a changed symbol, an import without a use only counts if the import breaks.
+ */
+function classifyImpact(edges: GraphEdge[], seed: ImpactSeed, isTypeUse: (e: GraphEdge) => boolean): { classification: ImpactClassification; status: ImpactStatus; reason: string } {
+  const own = edges[edges.length - 1]!;
+  const weak = edges.find((e) => e.confidence !== "CONFIRMED");
+  const structural = edges.some((e) => e.kind === "EXTENDS" || e.kind === "IMPLEMENTS");
+  const fileSeed = !seed.node.startsWith("sym:");
+  const typeEdge = edges.find(isTypeUse);
+
+  if (weak) {
+    return { classification: "uncertain_dependency", status: "uncertain", reason: `the edge ${shortName(weak.from)} -> ${shortName(weak.to)} is ${weak.confidence} (rule ${weak.rule}), so the relationship is inferred, not confirmed` };
+  }
+  if (fileSeed) {
+    if (typeEdge && edges.every((e) => Boolean(e.meta?.typeOnly))) return { classification: "import_dependency", status: "type-only", reason: "imported only for type checking, so the changed top-level code is not loaded at run time" };
+    return { classification: own.kind === "REFERENCES" && edges.length === 1 ? "direct_reference" : "import_dependency", status: "confirmed", reason: seed.change === "deleted" ? "imports a module that was deleted" : "importing the module runs the top-level code that changed" };
+  }
+  if (typeEdge) {
+    if (seed.typed && seed.change === "modified") return { classification: "direct_reference", status: "type-only", reason: `only uses ${seed.symbol} as a type, and its declared type did not change with the body` };
+    if (seed.change === "modified" && (seed.kind === "function" || seed.kind === "method" || seed.kind === "variable")) return { classification: "uncertain_dependency", status: "uncertain", reason: `uses ${seed.symbol} as a type and it has no declared type, so the body change may alter the inferred type` };
+  }
+  if (structural) return { classification: "structural_dependency", status: "confirmed", reason: "extends or implements the changed component, so it inherits or must satisfy the change" };
+  if (own.kind === "IMPORTS_SYMBOL") {
+    if (own.meta?.lazy && !(seed.change === "deleted" || seed.change === "unexported")) return { classification: "uncertain_dependency", status: "uncertain", reason: `imported inside a function or with import(), where uses of the name are not tracked, so it is assumed to use ${seed.symbol}` };
+    const breaks = seed.change === "deleted" || seed.change === "unexported";
+    return breaks
+      ? { classification: "import_dependency", status: "confirmed", reason: `imports ${seed.symbol}, which was ${seed.change === "deleted" ? "deleted" : "un-exported"}, so the import itself fails` }
+      : { classification: "import_dependency", status: "import-only", reason: `imports ${seed.symbol} but no use of it was found in this file, so the change cannot reach it` };
+  }
+  if (own.kind === "IMPORTS") return { classification: "transitive_reference", status: "confirmed", reason: "loads a module whose top-level code uses the changed component" };
+  return edges.length === 1
+    ? { classification: "direct_reference", status: "confirmed", reason: `${own.meta?.uses?.join("/") ?? "uses"} ${seed.symbol ?? seed.path} directly (confirmed edge)` }
+    : { classification: "transitive_reference", status: "confirmed", reason: `reaches ${seed.symbol ?? seed.path} through ${edges.length} confirmed references` };
 }

@@ -79,3 +79,10 @@
 
 - `import()` and `require()` inside a function body are linked at symbol level. Destructured names (`const { a, b: c } = await import("x")`) link exactly those symbols. A namespace bound that way (`const m = await import("x")`) is not followed through member accesses, so every export of the target is linked with INFERRED confidence. That over-reports and is the deliberate direction.
 - Specifiers that are not string literals cannot be resolved and are reported as unresolved.
+
+## Impact classification
+
+- The `import-only` decision relies on reference tracking. Names used through computed property access on a namespace, `eval` or string-based lookup are not tracked, so a file can be listed as not affected when it reaches the symbol that way.
+- Uses of a class member through an instance (`obj.method()`) are still not resolved. A changed instance method is reported as insufficient information until type-aware resolution lands.
+- A `type-only` exclusion applies only to functions, methods and annotated variables whose declared type is explicit. Components with inferred types stay `uncertain`.
+- Inherited members: a subclass is linked to a changed class (`structural_dependency`) but not to a changed method it inherits, unless the method is called by name.
