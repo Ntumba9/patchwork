@@ -1,0 +1,269 @@
+/**
+ * Regression test selection from an impact result.
+ *
+ * NOTE: reconstruction. The original file was lost in a repository upload and was rebuilt from its callers, its
+ * tests and docs/adr/0008-test-selection-and-fallback.md. See docs/RECONSTRUCTION.md.
+ */
+import type { FactsCache } from "./cache.js";
+import type { GitRepo } from "./git.js";
+import { dependantEdgeFilter, runImpact, type Impact, type ImpactRun, type ImpactStep } from "./impact.js";
+import { fileId, type Confidence, type DependencyGraph, type GraphEdge } from "./graph.js";
+import { discoverTests, mapTests, type TestFile } from "./tests.js";
+
+export interface SelectOptions {
+  maxDepth?: number;
+  cache?: FactsCache;
+  maxFileBytes?: number;
+}
+
+export type SelectionReason = "changed" | "support-file" | "depends" | "fixture" | "by-file";
+
+export interface SelectedTest {
+  path: string;
+  reason: SelectionReason;
+  /** 0 for a changed test or support file, otherwise graph hops from the changed component. */
+  depth: number;
+  /** True when every test in the file is selected, false when only the listed tests are. */
+  allTests: boolean;
+  tests: string[];
+  because: string;
+  confidence: Confidence;
+  /** Dependency chain from the test to the changed component. Empty for changed and support files. */
+  chain: ImpactStep[];
+}
+
+export interface UncoveredComponent {
+  role: "changed" | "direct-dependant";
+  path: string;
+  symbol?: string;
+  detail: string;
+}
+
+export interface SelectionReport {
+  base: string;
+  head: string;
+  summary: { seeds: number; testFiles: number; selectedFiles: number; totalTests: number; selectedTests: number; fileReduction: number };
+  recommendation: { mode: "targeted" | "full"; reasons: string[] };
+  selected: SelectedTest[];
+  /** Changed code, and direct dependants of changed code, that no test reaches. */
+  uncovered: UncoveredComponent[];
+  additionalTesting: string[];
+  /** Test files with no edge into repository code. They are never selected by analysis. */
+  unmappedTestFiles: string[];
+  notes: string[];
+}
+
+const RANK: Record<Confidence, number> = { CONFIRMED: 2, INFERRED: 1, UNRESOLVED: 0 };
+const REASON_PRIORITY: Record<SelectionReason, number> = { changed: 5, "support-file": 4, depends: 3, fixture: 2, "by-file": 1 };
+const CI_DIR = /(^|\/)(\.github|\.circleci|\.gitlab|\.buildkite)\//;
+const FILE_EDGES = (e: GraphEdge) => e.kind === "IMPORTS" || e.kind === "REFERENCES" || e.kind === "IMPORTS_SYMBOL";
+
+function pathOfNode(id: string): string {
+  const rest = id.replace(/^(file|sym):/, "");
+  const i = rest.indexOf("#");
+  return i === -1 ? rest : rest.slice(0, i);
+}
+function symbolOfNode(id: string): string | undefined {
+  if (!id.startsWith("sym:")) return undefined;
+  const i = id.indexOf("#");
+  return i === -1 ? undefined : id.slice(i + 1);
+}
+
+export async function selectTests(repo: GitRepo, baseRev: string, headRev: string, options: SelectOptions = {}): Promise<SelectionReport> {
+  const maxDepth = options.maxDepth ?? 10;
+  const run = await runImpact(repo, baseRev, headRev, { maxDepth, ...(options.cache ? { cache: options.cache } : {}), ...(options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {}) });
+  return selectFromRun(run, maxDepth);
+}
+
+/** Rules that make a targeted run unsafe to recommend. Each reason names what changed. */
+function fullSuiteReasons(run: ImpactRun): string[] {
+  const reasons: string[] = [];
+  const { diff, report, headSnap } = run;
+  for (const f of diff.files) {
+    if (f.kind === "lockfile") reasons.push(`${f.path} changed: the lockfile can change any dependency`);
+    else if (f.kind === "manifest") {
+      if (/(^|\/)package\.json$/.test(f.path)) {
+        const deps = report.dependencyChanges.filter((d) => d.path === f.path);
+        if (deps.length) reasons.push(`${f.path} dependencies changed (${deps.slice(0, 3).map((d) => `${d.kind} ${d.name}`).join(", ")}${deps.length > 3 ? ", ..." : ""})`);
+      } else reasons.push(`${f.path} changed: manifest changes cannot be traced through the dependency graph`);
+    } else if (f.kind === "config") {
+      if (!CI_DIR.test(f.path)) reasons.push(`${f.path} changed: build, test or runtime configuration affects every test`);
+    } else if (f.kind === "schema") reasons.push(`${f.path} changed: schema changes cannot be traced to tests`);
+    else if ((f.kind === "source" || f.kind === "test-candidate") && f.language !== "other") {
+      if (f.symbolAnalysis === "unavailable") reasons.push(`${f.path} changed but was not analysed${f.symbolAnalysisNote ? ` (${f.symbolAnalysisNote})` : ""}`);
+      else if (f.symbolAnalysis === "partial") reasons.push(`${f.path} has syntax errors, so its symbols may be incomplete`);
+    }
+  }
+  const c = headSnap.completeness;
+  if (c.ratio < 0.9) reasons.push(`only ${(c.ratio * 100).toFixed(0)}% of eligible source files were analysed (threshold 90%)`);
+  return [...new Set(reasons)];
+}
+
+/** Selection from an impact run that already exists, so the analysis is not repeated. */
+export function selectFromRun(run: ImpactRun, maxDepth = 10): SelectionReport {
+  const { report, diff, headSnap, headGraph, baseGraph } = run;
+  const discovery = discoverTests(headSnap);
+  const mapping = mapTests(headGraph, discovery);
+  const testsByPath = new Map<string, TestFile>(discovery.files.map((f) => [f.path, f]));
+  const supportSet = new Set(discovery.supportFiles);
+  const notes: string[] = [];
+  const picked = new Map<string, SelectedTest>();
+
+  const add = (sel: SelectedTest) => {
+    const prev = picked.get(sel.path);
+    if (!prev) {
+      picked.set(sel.path, sel);
+      return;
+    }
+    const keep = REASON_PRIORITY[sel.reason] > REASON_PRIORITY[prev.reason] || (REASON_PRIORITY[sel.reason] === REASON_PRIORITY[prev.reason] && sel.depth < prev.depth) ? sel : prev;
+    const allTests = prev.allTests || sel.allTests;
+    const tests = allTests ? (testsByPath.get(sel.path)?.tests.map((t) => t.name) ?? []) : [...new Set([...prev.tests, ...sel.tests])];
+    picked.set(sel.path, { ...keep, allTests, tests, depth: Math.min(prev.depth, sel.depth) });
+  };
+  const allNames = (f: TestFile) => f.tests.map((t) => t.name);
+
+  // 1. Tests that depend on a changed component, from the impact result.
+  const byPath = new Map<string, Impact[]>();
+  for (const i of report.impacts) if (testsByPath.has(i.path)) byPath.set(i.path, [...(byPath.get(i.path) ?? []), i]);
+  for (const [path, impacts] of byPath) {
+    const file = testsByPath.get(path)!;
+    const best = [...impacts].sort((a, b) => a.depth - b.depth || RANK[b.confidence] - RANK[a.confidence] || a.node.localeCompare(b.node))[0]!;
+    let allTests = true;
+    let names = allNames(file);
+    if (file.language === "python") {
+      const hitSymbols = impacts.map((i) => symbolOfNode(i.node)).filter((s): s is string => s !== undefined);
+      const hit = file.tests.filter((t) => t.symbol && hitSymbols.some((s) => t.symbol === s || t.symbol!.startsWith(`${s}.`)));
+      if (hit.length > 0) {
+        allTests = hit.length === file.tests.length;
+        names = hit.map((t) => t.name);
+      }
+    }
+    add({ path, reason: "depends", depth: best.depth, allTests, tests: names, because: best.because, confidence: best.confidence, chain: best.chain });
+  }
+
+  // 2. Changed test files and changed support files.
+  for (const f of diff.files) {
+    if (f.status === "deleted") continue;
+    const file = testsByPath.get(f.path);
+    if (file) {
+      let names = allNames(file);
+      let all = true;
+      if (file.language === "python" && f.symbolAnalysis === "done") {
+        const changed = new Set(f.symbolChanges.map((c) => c.qualifiedName));
+        const hit = file.tests.filter((t) => changed.has(t.name));
+        const moduleLevel = report.seeds.some((s) => s.path === f.path && s.change === "module_level");
+        if (hit.length > 0 && !moduleLevel) {
+          names = hit.map((t) => t.name);
+          all = hit.length === file.tests.length;
+        }
+      }
+      add({ path: f.path, reason: "changed", depth: 0, allTests: all, tests: names, because: "the test file itself changed", confidence: "CONFIRMED", chain: [] });
+    } else if (supportSet.has(f.path) && f.language === "python") {
+      const dir = f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/") + 1) : "";
+      const isConftest = /(^|\/)conftest\.py$/.test(f.path);
+      for (const t of discovery.files) {
+        if (t.language !== "python" || !t.path.startsWith(dir)) continue;
+        if (isConftest) add({ path: t.path, reason: "support-file", depth: 0, allTests: true, tests: allNames(t), because: `${f.path} changed and applies to every test beneath ${dir || "the repository root"}`, confidence: "CONFIRMED", chain: [] });
+      }
+    }
+  }
+
+  // 3. Tests that use a changed pytest fixture.
+  for (const s of report.seeds) {
+    if (!s.symbol || s.change === "deleted") continue;
+    const rec = headSnap.files.find((x) => x.path === s.path);
+    const sym = rec?.facts?.symbols.find((x) => x.qualifiedName === s.symbol);
+    if (!sym || !(sym.decorators ?? []).some((d) => /(^|\.)fixture\b/.test(d)) || s.kind !== "function") continue;
+    const dir = /(^|\/)conftest\.py$/.test(s.path) ? s.path.slice(0, s.path.lastIndexOf("/") + 1) : null;
+    for (const t of discovery.files) {
+      if (t.language !== "python") continue;
+      if (dir === null ? t.path !== s.path : !t.path.startsWith(dir)) continue;
+      const trec = headSnap.files.find((x) => x.path === t.path);
+      const users = t.tests.filter((tt) => (trec?.facts?.symbols.find((x) => x.id === tt.symbol)?.params ?? []).some((p) => p.name === sym.name));
+      if (users.length) add({ path: t.path, reason: "fixture", depth: 1, allTests: users.length === t.tests.length, tests: users.map((u) => u.name), because: `uses changed fixture ${sym.name} (${s.path})`, confidence: "CONFIRMED", chain: [] });
+    }
+  }
+
+  // 4. By-file fallback where the graph cannot follow a use.
+  const filesToWiden = new Map<string, { why: string; note: string }>();
+  for (const s of report.seeds) {
+    if (s.kind === "method" && s.change !== "added" && s.change !== "deleted" && !s.note?.includes("static")) {
+      filesToWiden.set(s.path, { why: `instance method ${s.symbol} changed`, note: `instance method ${s.symbol} changed: calls on instances are not tracked by the graph, so tests that depend on ${s.path} are selected by file` });
+    }
+  }
+  for (const i of report.insufficient) {
+    const m = /^star import of changed module (\S+)/.exec(i.reason);
+    if (m && i.path) filesToWiden.set(i.path, { why: `star import of changed module ${m[1]}`, note: `${i.path} star-imports changed module ${m[1]}: tests that depend on ${i.path} are selected by file` });
+  }
+  for (const [path, info] of filesToWiden) {
+    notes.push(info.note);
+    const node = fileId(path);
+    const graph = headGraph.nodes.has(node) ? headGraph : baseGraph;
+    if (!graph.nodes.has(node)) continue;
+    if (testsByPath.has(path)) add({ path, reason: "by-file", depth: 1, allTests: true, tests: allNames(testsByPath.get(path)!), because: info.why, confidence: "INFERRED", chain: [] });
+    const hits = graph.traverse([node], { direction: "in", maxDepth, edgeFilter: FILE_EDGES });
+    for (const [id, hit] of hits) {
+      const p = pathOfNode(id);
+      const t = testsByPath.get(p);
+      if (!t) continue;
+      const edges = graph.explain(hits, id);
+      const chain: ImpactStep[] = [...edges].reverse().map((e) => ({ from: e.from, to: e.to, kind: e.kind, rule: e.rule, confidence: e.confidence, evidence: e.evidence.map((x) => ({ path: x.path, line: x.line })) }));
+      add({ path: p, reason: "by-file", depth: hit.depth, allTests: true, tests: allNames(t), because: `${info.why}; the test depends on ${path}`, confidence: "INFERRED", chain });
+    }
+  }
+
+  // 5. Coverage gaps: changed code that no test reaches, and untested direct dependants.
+  const testPaths = new Set(discovery.files.map((f) => f.path));
+  const reaches = (graph: DependencyGraph, node: string): boolean => {
+    if (!graph.nodes.has(node)) return false;
+    const hits = graph.traverse([node], { direction: "in", maxDepth, edgeFilter: dependantEdgeFilter(graph, node.startsWith("sym:")) });
+    for (const id of hits.keys()) if (testPaths.has(pathOfNode(id))) return true;
+    return false;
+  };
+  const uncovered: UncoveredComponent[] = [];
+  const wideSet = new Set(filesToWiden.keys());
+  for (const s of report.seeds) {
+    if (s.change === "deleted" || testPaths.has(s.path) || supportSet.has(s.path)) continue;
+    const graph = s.graph === "base" ? baseGraph : headGraph;
+    if (reaches(graph, s.node)) continue;
+    // a changed file that some selected test depends on is covered at file level
+    if (wideSet.has(s.path) && [...picked.values()].some((p) => p.reason === "by-file")) continue;
+    uncovered.push({ role: "changed", path: s.path, ...(s.symbol ? { symbol: s.symbol } : {}), detail: s.symbol ? `${s.symbol} (${s.change.replace("_", " ")})` : `module-level code (${s.change.replace("_", " ")})` });
+  }
+  for (const i of report.impacts) {
+    if (i.level !== "direct" || !i.symbol || testPaths.has(i.path) || supportSet.has(i.path)) continue;
+    if (reaches(headGraph, i.node)) continue;
+    uncovered.push({ role: "direct-dependant", path: i.path, symbol: i.symbol, detail: `${i.symbol} depends on a changed component (${i.because})` });
+  }
+
+  const additionalTesting = uncovered.map((u) =>
+    u.role === "changed" ? `Add or run a test that exercises ${u.symbol ?? u.path} (${u.path}); no existing test reaches it.` : `Add or run a test that exercises ${u.symbol} (${u.path}), which depends on changed code and is not reached by any test.`,
+  );
+
+  // 6. Recommendation.
+  const reasons = fullSuiteReasons(run);
+  const selected = [...picked.values()].sort((a, b) => a.depth - b.depth || a.path.localeCompare(b.path));
+  if (report.seeds.length === 0 && selected.length === 0 && reasons.length === 0) notes.push("no component changed (formatting, comments or whitespace only), so no tests are needed");
+  if (mapping.unmapped.length) notes.push(`${mapping.unmapped.length} test file(s) have no edge into repository code and are never selected by analysis`);
+  const totalTests = discovery.stats.tests;
+  const selectedTests = selected.reduce((n, s) => n + s.tests.length, 0);
+  const testFiles = discovery.stats.testFiles;
+  return {
+    base: report.base,
+    head: report.head,
+    summary: {
+      seeds: report.seeds.length,
+      testFiles,
+      selectedFiles: selected.length,
+      totalTests,
+      selectedTests,
+      fileReduction: testFiles ? Math.round((1 - selected.length / testFiles) * 10000) / 10000 : 0,
+    },
+    recommendation: { mode: reasons.length ? "full" : "targeted", reasons: reasons.length ? reasons : ["every changed component was traced through the dependency graph"] },
+    selected,
+    uncovered,
+    additionalTesting,
+    unmappedTestFiles: mapping.unmapped,
+    notes,
+  };
+}

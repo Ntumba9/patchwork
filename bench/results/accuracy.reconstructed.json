@@ -1,0 +1,144 @@
+{
+  "engineVersion": "0.5.3",
+  "generated": {
+    "seeds": 6,
+    "mutationsPerSeed": 5,
+    "modules": 40,
+    "testFiles": 25
+  },
+  "python": {
+    "groundTruth": "import statements as generated; value dependants from the call graph; failing tests from actually running them after the mutation",
+    "dependencyDetection": {
+      "tp": 793,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "impactAnalysis": {
+      "tp": 209,
+      "fp": 27,
+      "fn": 0,
+      "precision": 0.8856,
+      "recall": 1
+    },
+    "testSelection": {
+      "tp": 112,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "testsSkippedPct": 0.8507,
+      "mutationsWithMissedFailingTest": 0,
+      "mutations": 30,
+      "fullSuiteRecommended": 0
+    }
+  },
+  "typescript": {
+    "groundTruth": "import statements as generated; value dependants and affected tests from the call graph (tests are not executed)",
+    "dependencyDetection": {
+      "tp": 941,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "impactAnalysis": {
+      "tp": 220,
+      "fp": 45,
+      "fn": 0,
+      "precision": 0.8302,
+      "recall": 1
+    },
+    "testSelection": {
+      "tp": 101,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "testsSkippedPct": 0.8653,
+      "mutationsWithMissedTest": 0,
+      "mutations": 30,
+      "fullSuiteRecommended": 0
+    }
+  },
+  "impactFalsePositiveExamples": [
+    {
+      "lang": "python",
+      "seed": 1,
+      "site": 6,
+      "spurious": [
+        "pkg/m15.py",
+        "pkg/m31.py"
+      ]
+    },
+    {
+      "lang": "python",
+      "seed": 1,
+      "site": 0,
+      "spurious": [
+        "pkg/m18.py",
+        "pkg/m7.py",
+        "pkg/m9.py"
+      ]
+    },
+    {
+      "lang": "typescript",
+      "seed": 1,
+      "site": 20,
+      "spurious": [
+        "src/m23.ts",
+        "src/m32.ts"
+      ]
+    },
+    {
+      "lang": "typescript",
+      "seed": 1,
+      "site": 7,
+      "spurious": [
+        "src/m26.ts",
+        "src/m32.ts"
+      ]
+    },
+    {
+      "lang": "typescript",
+      "seed": 1,
+      "site": 15,
+      "spurious": [
+        "src/m25.ts"
+      ]
+    },
+    {
+      "lang": "python",
+      "seed": 2,
+      "site": 23,
+      "spurious": [
+        "pkg/m38.py"
+      ]
+    },
+    {
+      "lang": "typescript",
+      "seed": 2,
+      "site": 6,
+      "spurious": [
+        "src/m10.ts",
+        "src/m27.ts",
+        "src/m33.ts"
+      ]
+    },
+    {
+      "lang": "typescript",
+      "seed": 2,
+      "site": 35,
+      "spurious": [
+        "src/m36.ts"
+      ]
+    }
+  ],
+  "impactMissExamples": [],
+  "misses": {
+    "python": [],
+    "typescript": []
+  },
+  "wallSeconds": 35
+}
