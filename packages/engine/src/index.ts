@@ -17,3 +17,4 @@ export { scoreRisk, DEFAULT_SENSITIVE, THRESHOLDS, type RiskAssessment, type Ris
 export { assess, type Assessment, type AssessOptions } from "./assess.js";
 export { discoverRoutes, type Route } from "./routes.js";
 export * from "./github.js";
+export { GitHubClient, GitHubApiError, createAppJwt, type GitHubAppConfig, type CheckRunInput } from "./github-app.js";

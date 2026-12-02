@@ -1,5 +1,6 @@
 #!/usr/bin/env -S node --disable-warning=ExperimentalWarning
 import { startServer } from "./server.js";
+import { startWebhookServer, webhookConfigFromEnv } from "./github-server.js";
 import { parseArgs } from "node:util";
 import { GitRepo, analyseDiff, analyseImpact, analyseSnapshot, assess, parsePullRequestEvent, shouldAnalyse, renderComment, verifySignature, discoverTests, mapTests, selectTests, buildGraph, fileId, openSqliteCache } from "@patchwork/engine";
 
@@ -12,6 +13,7 @@ const USAGE = `patchwork <command> [options]
   tests <repo> [--rev HEAD] [--json] [--cache file]   discover tests and map them to the code they use
   select <repo> --base <rev> --head <rev> [--depth 10] [--json] [--paths] [--cache file] [--no-types]   tests to run for a change, with reasons and gaps
   serve <repo> [--port 7420] [--host 127.0.0.1] [--history file.json]   local developer interface
+  github-serve   GitHub App webhook endpoint (env: PATCHWORK_GITHUB_APP_ID, PATCHWORK_GITHUB_INSTALLATION_ID, PATCHWORK_GITHUB_WEBHOOK_SECRET, PATCHWORK_GITHUB_REPO_DIR, key via PATCHWORK_GITHUB_PRIVATE_KEY or ..._PATH)
   pr-comment <repo> --event payload.json [--signature sha256=..  --secret-env VAR]   render the comment for a pull_request webhook payload (no network)
   assess <repo> --base <rev> --head <rev> [--depth 10] [--json] [--cache file] [--no-types]   risk score, breaking changes, tests, impact in one report
   deps  <repo> <file> [--rev HEAD] [--reverse] [--depth 3]   files a file depends on, or with --reverse, files that depend on it
@@ -34,11 +36,11 @@ async function main(argv: string[]): Promise<number> {
     options: { rev: { type: "string" }, base: { type: "string" }, head: { type: "string" }, json: { type: "boolean" }, reverse: { type: "boolean" }, cache: { type: "string" }, depth: { type: "string" }, paths: { type: "boolean" }, event: { type: "string" }, signature: { type: "string" }, "secret-env": { type: "string" }, port: { type: "string" }, host: { type: "string" }, history: { type: "string" }, "no-types": { type: "boolean" } },
   });
   const dir = positionals[0];
-  if (!dir) {
+  if (!dir && command !== "github-serve") {
     process.stderr.write("missing repository path\n" + USAGE);
     return 2;
   }
-  const repo = new GitRepo(dir);
+  const repo = dir ? new GitRepo(dir) : undefined;
   const cache = values.cache ? await openSqliteCache(values.cache) : undefined;
   const snapshotOptions = cache ? { cache } : {};
   try {
@@ -48,7 +50,18 @@ async function main(argv: string[]): Promise<number> {
   }
 }
 
-async function run(command: string, repo: GitRepo, values: Record<string, string | boolean | undefined>, positionals: string[], snapshotOptions: { cache?: Awaited<ReturnType<typeof openSqliteCache>> }): Promise<number> {
+async function run(command: string, repo: GitRepo | undefined, values: Record<string, string | boolean | undefined>, positionals: string[], snapshotOptions: { cache?: Awaited<ReturnType<typeof openSqliteCache>> }): Promise<number> {
+
+  if (command === "github-serve") {
+    const cfg = webhookConfigFromEnv();
+    const w = await startWebhookServer({ ...cfg, log: (l) => process.stderr.write(`${l}\n`) });
+    process.stdout.write(`github webhook endpoint listening on port ${w.port}\n`);
+    return 0; // the server keeps the process alive
+  }
+  if (!repo) {
+    process.stderr.write("missing repository path\n" + USAGE);
+    return 2;
+  }
 
   if (command === "scan") {
     const result = await analyseSnapshot(repo, String(values.rev ?? "HEAD"), snapshotOptions);

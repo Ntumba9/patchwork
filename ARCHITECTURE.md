@@ -87,6 +87,10 @@ Status: `confirmed` and `uncertain` are counted in `impacts` and `affectedFiles`
 - **No code execution.** Python is parsed with `ast.parse` in a separate process with a memory limit and a timeout. A failing batch is split so one bad file cannot hide its neighbours.
 - **Honest change detection.** Symbols carry a hash of their normalised body. Whitespace, comments, docstrings and optional semicolons do not change it. Anything else does, so formatting-adjacent edits such as trailing commas are over-reported rather than missed.
 
+## Phase 6: GitHub App
+
+`GitHubClient` (App JWT, installation tokens, rate-limit aware requests) plus `patchwork github-serve` (signed webhook endpoint, payload validation, delivery dedup, background analysis, one updated comment and an advisory check run per pull request). Setup, least-privilege scopes and what remains unverified live are in docs/GITHUB-APP.md. Tested locally against a fake API server and a simulated remote; never against github.com.
+
 ## Not yet built
 
-GitHub integration (6), web interface (7).
+Production deployment.

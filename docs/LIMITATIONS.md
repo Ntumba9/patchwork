@@ -62,11 +62,13 @@
 
 ## GitHub integration
 
-- Only the pure layer exists: payload parsing, HMAC signature check, a comment renderer and an in-memory delivery ledger. It has been run against synthetic payloads and fixture repositories, never against github.com.
-- No HTTP server, no GitHub App authentication, no posting or updating of comments, no check runs. The comment marker is in place so a later step can update its own comment.
-- Pull requests from forks: the head commit must already be present in the local clone. Fetching it from the fork is not implemented. The payload parser flags `fromFork` so the caller can tell.
-- The delivery ledger is in memory. A restart can cause one repeat analysis, never a skipped one.
-- Payload shapes follow GitHub's documented `pull_request` event but were written by hand, not captured from a live delivery.
+- App auth (RS256 JWT), installation tokens, the webhook endpoint, comment create-or-update and check runs are implemented and tested locally against a fake API server and a simulated git remote. Nothing has run against github.com: no live token, delivery, comment or check run has ever existed. docs/GITHUB-APP.md lists what the first live test must show.
+- The payload parser follows GitHub's documented `pull_request` event but was written from documentation, not captured from a live delivery.
+- The delivery ledger is in memory. A restart can cause one repeat analysis, never a skipped one. Persistent dedup needs a deployment with storage.
+- The endpoint answers 202 and analyses in the background. A crash between the answer and the finished analysis loses that analysis; there is no durable queue.
+- Fork pull requests fetch the head from the fork's remote with the installation token. That fetch is not covered by the local simulation, which uses one remote for both ends.
+- Check runs are always completed with `conclusion: neutral`. PATCHWORK advises; it never fails a check on its own.
+- Rate-limit handling (Retry-After, reset headers, backoff) is tested with synthetic 429 and 5xx responses only.
 
 ## Developer interface
 
