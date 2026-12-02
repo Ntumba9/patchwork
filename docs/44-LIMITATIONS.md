@@ -1,0 +1,81 @@
+# Known limitations
+
+- Only TypeScript, JavaScript and Python are parsed. Other file types are listed as not analysable.
+- TypeScript and JavaScript parsing runs in-process on the calling thread. A single very large or pathological file cannot be interrupted mid-parse, so the file size limit (1 MB by default) is the guard. Parallel and time-limited parsing is planned for phase 8.
+- Renames are only recognised at file level, using git's rename detection. A function that is renamed inside a file appears as one deleted and one added symbol.
+- Symbols are keyed by qualified name within a file. Repeated names (conditional redefinitions in Python) are keyed by occurrence order.
+- Trailing commas and redundant parentheses count as modifications. Over-reporting is deliberate.
+- Python helper requires `python3` 3.9 or newer on the machine running the analysis.
+- Several limits will be measured, not assumed, in phase 8 (see BENCHMARKS when it exists).
+
+## Resolution and graph (Phase 2)
+
+- Instance method calls (`obj.method()`) are not linked. Only calls through imported names, namespace imports (`ns.fn()`) and class static access (`Class.member`) produce edges. Callers of an instance method are therefore under-reported until a type-aware pass exists.
+- An import used only inside a function produces a file-level edge, not a symbol-level one, when the binding is function-scoped.
+- Names brought in by a star import (`from x import *`, `export *` used locally) are not tracked as references. The star import itself is recorded as an UNRESOLVED edge with the reason.
+- Block scoping for `var` is approximated. Shadowing detection can miss a hoisted `var`.
+- The tsconfig for a file is the nearest ancestor. `references` and `include` patterns are not evaluated.
+- Python variables become symbols only for simple top-level assignments.
+- Dynamic imports with a non-literal specifier, and `importlib.import_module` style calls, are reported as UNRESOLVED and never guessed.
+- The graph is rebuilt in full on every run (about 260 ms on a 517 file repository). Only parsing is incremental.
+- The SQLite cache uses `node:sqlite`, which Node still marks experimental.
+- Alias and workspace resolution is INFERRED, not CONFIRMED, because it depends on config that the language itself does not enforce.
+
+## Impact analysis (Phase 3)
+
+- Impact is as complete as the graph. Callers through instance methods, star-imported names and dynamic imports are not found, and the report says so when a changed component is exposed to them.
+- Changing a class lists dependants of the class even when only one method changed, because instance calls are not tracked.
+- A `module_level` seed means a hunk touched code outside any symbol. Class attributes, top-level statements and imports all land here. It then reports every importer of that file, which over-reports.
+- Test files with top-level `describe` or `it` calls are module-level code, so edits to them seed `module_level` and list their importers.
+- Database schema files are listed as changed and not analysed. Dependency changes are read from `package.json` and `requirements*.txt` only. Lockfiles and other manifests are not compared.
+- Moved or renamed symbols appear as a delete plus an add.
+- Depth counts graph hops. A file that imports a symbol and a function that uses it are both one hop from the symbol.
+- Impact is computed on two full graphs per run, with the facts cache avoiding re-parsing. Large histories will want the base graph cached (phase 8).
+
+## Test discovery and selection (Phase 4)
+
+- No test is ever run, so selection is a static claim. It is measured against real test results in phase 8.
+- JavaScript and TypeScript tests are selected by file, not by test, because callbacks are not graph nodes. Every test in a selected file is listed.
+- Tests discovered only by call shape: a file with a custom wrapper around `it` is missed, and a non-test helper that happens to take a string and a callback under a test-like path could be counted.
+- Python test classes are recognised by the `Test` prefix or a unittest import, not by inspecting base classes.
+- pytest fixtures are matched by decorator only. A fixture used through a parameter name is not linked to the test that uses it, so a changed fixture selects the whole file (or everything under a changed `conftest.py`). Parametrized test ids are not expanded.
+- Tests that reach code through subprocesses, HTTP calls, plugins, dependency injection by string, or files read at runtime have no graph edge and are reported as unmapped. They are not selected by analysis.
+- Skipped tests are listed in the discovery but are still selected when affected. Nothing checks that a test has assertions.
+- The full-suite recommendation is a blunt rule list. It does not tell which part of a configuration change matters.
+- Coverage of direct dependants is checked for at most 300 per run.
+
+## Breaking changes and risk (Phase 5)
+
+- SQLAlchemy models are recognised by their `Column`, `mapped_column`, `relationship` or `Mapped[...]` attributes, and `__tablename__`. Removed columns, required columns added without a default, changed column definitions (compared as text) and table renames are reported. Models built through mixins, `declarative_base` factories with custom metaclasses, imperative mapping, Alembic migrations written in Python, and Django or other ORMs are not analysed. A column definition that is only reformatted is normalised by the parser and is not reported.
+- Endpoints: removed routes, changed paths and changed methods are detected for Express, Fastify, Flask and FastAPI. Request and response contracts are not compared separately. A FastAPI handler's parameters are checked by the ordinary signature rules, but the body schema of a request model is not.
+- Route discovery needs the file to import the framework. Express code that loads it through a relative path, as the express repository's own examples do, yields no routes (0 found in that repository). Routes registered in variables, loops, `use` mounts or with prefixes are not resolved, and decorators on nested functions are not seen (flask has 311 route decorators in grep, 40 of them at top level).
+- A removed Express or Fastify route is reported as removed even if it moved, with the routes added in the same file named as a hint. Python routes are matched to their handler, so path and method changes are told apart from removal.
+- Schema analysis compares changed lines with patterns for SQL and Prisma. It does not parse SQL or know the current database, so a `DROP COLUMN` in a new migration is flagged but whether data is lost depends on the data.
+- Compatibility is judged from declared signatures. Types are compared as text: `number` to `Number`, or a widened union, count as a change. A parameter type change is reported at medium, not as a proven break.
+- A renamed symbol is recognised only when its normalised body hash is identical. A rename with an edit appears as a removal and an addition.
+- Dependency bumps are judged by the first number in the version range. Ranges, tags and git URLs are not understood. Only `package.json` and `requirements*.txt` are read.
+- Interface changes in methods, call signatures or inherited members are not compared member by member. A change that only adds members is treated as compatible, and one that changes a method is not reported.
+- The risk weights, the thresholds and the sensitive path list are heuristics. No outcome data supports them yet. In both real windows tried the blast radius and depth factors saturated at their caps, so on large changes the score cannot separate them. Phase 8 must check this.
+- Severity escalation by dependants only sees dependants inside the repository.
+
+## GitHub integration
+
+- Only the pure layer exists: payload parsing, HMAC signature check, a comment renderer and an in-memory delivery ledger. It has been run against synthetic payloads and fixture repositories, never against github.com.
+- No HTTP server, no GitHub App authentication, no posting or updating of comments, no check runs. The comment marker is in place so a later step can update its own comment.
+- Pull requests from forks: the head commit must already be present in the local clone. Fetching it from the fork is not implemented. The payload parser flags `fromFork` so the caller can tell.
+- The delivery ledger is in memory. A restart can cause one repeat analysis, never a skipped one.
+- Payload shapes follow GitHub's documented `pull_request` event but were written by hand, not captured from a live delivery.
+
+## Developer interface
+
+- Single user, local use. No authentication and no TLS. It refuses non-GET requests and binds to loopback by default.
+- State is in memory. History survives restarts only with `--history`. The Postgres server design in the Phase 0 spec is not built.
+- The dependency view lists one file's edges. There is no whole-graph drawing, on purpose: a hairball of 1000 nodes tells a developer nothing.
+- The impacted list is capped at 300 rows. Use `assess --json` for the full data.
+- The page was checked by screenshot in headless Chrome only, in light and dark themes and at 1280 px and 420 px widths. Accessibility, keyboard navigation and other browsers are untested.
+- Large repositories: the first request analyses the whole commit while the page waits. There is no progress reporting.
+
+## Dynamic and nested imports
+
+- `import()` and `require()` inside a function body are linked at symbol level. Destructured names (`const { a, b: c } = await import("x")`) link exactly those symbols. A namespace bound that way (`const m = await import("x")`) is not followed through member accesses, so every export of the target is linked with INFERRED confidence. That over-reports and is the deliberate direction.
+- Specifiers that are not string literals cannot be resolved and are reported as unresolved.
