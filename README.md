@@ -1,1 +1,71 @@
 # PATCHWORK
+
+Change impact analysis and regression test selection from Git diffs. Deterministic static analysis. Repository code is never executed and no predictions come from trained models.
+
+Status: Phase 9 of 9 (release preparation). The engine, CLI, breaking-change detection, risk scoring and the GitHub payload layer exist. A local web interface and JSON API exist (`patchwork serve`, see docs/API.md). The live GitHub App and the Postgres-backed multi-user server are not built. See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## What works today
+
+- Read a repository at any commit straight from the Git object database. No checkout.
+- Classify files and detect language (TypeScript, JavaScript, Python).
+- Parse source and extract symbols (functions, classes, methods, interfaces, types, enums, variables), imports (static, dynamic, `require`, re-exports) and exports, each with line spans.
+- Compare two revisions: changed files, hunks, and symbol-level changes (added, deleted, modified, signature changed). Formatting, comment, docstring and semicolon-only edits are not reported as modifications.
+- Resolve imports to files and symbols (tsconfig paths, workspace packages, re-export chains, Python packages and relative imports) and build a dependency graph. Each edge has a confidence level, a rule name and source evidence. Unresolvable imports are listed with the reason.
+- Find runtime import cycles and print dependency chains.
+- Cache parsed facts by blob hash in SQLite so unchanged files are not parsed again.
+- Analyse the impact of a change: which components are directly and indirectly affected, which changes can break their users, and the chain of imports and references that explains each result. Added and removed imports, dependency changes and the things the analysis cannot see are listed too.
+- Discover tests (Jest, Vitest, Mocha, node:test, Playwright style calls; pytest and unittest) and map them to the code they use.
+- Select the tests a change needs, with the dependency chain that justifies each one, a list of changed code that no test reaches, and a recommendation to run the full suite when the analysis cannot be trusted for that change.
+- Detect breaking changes by named rules (removed or renamed exports, changed parameters, interface shape, dependency major bumps, destructive schema changes, removed or changed endpoints, SQLAlchemy model changes) with severity, dependants, evidence and verification steps.
+- Score risk from named factors. Every point is traceable in the report.
+- Track analysis completeness. A file that fails to parse is recorded with the reason and never aborts the run.
+
+## Try it
+
+```sh
+npm install
+npm run build
+node packages/cli/dist/main.js scan path/to/repo --rev HEAD
+node packages/cli/dist/main.js diff path/to/repo --base HEAD~5 --head HEAD
+node packages/cli/dist/main.js graph path/to/repo --cache .patchwork-cache.db
+node packages/cli/dist/main.js deps path/to/repo src/file.ts --reverse --depth 3
+node packages/cli/dist/main.js impact path/to/repo --base HEAD~5 --head HEAD --depth 3
+node packages/cli/dist/main.js tests path/to/repo
+node packages/cli/dist/main.js select path/to/repo --base HEAD~5 --head HEAD [--paths]
+node packages/cli/dist/main.js assess path/to/repo --base HEAD~5 --head HEAD
+# add --json for machine-readable output
+```
+
+Requires Node 22+, Python 3.9+ (for Python analysis) and git. `npm run verify` checks the toolchain and runs build, typecheck and tests. `npm run demo -- <dir>` writes a demonstration repository; see scripts/README.md. Deployment status is in docs/DEPLOYMENT.md.
+
+## Tests
+
+```sh
+npm test
+```
+
+## Layout
+
+```
+packages/engine   analysis library (git reader, language adapters, snapshot and diff analysis)
+packages/cli      command line interface
+docs/             architecture, decisions, limitations
+```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md), [docs/LIMITATIONS.md](docs/LIMITATIONS.md) and [docs/adr](docs/adr).
+
+## Pull request comments (offline)
+
+```
+patchwork pr-comment <repo> --event payload.json [--signature sha256=... --secret-env VAR]
+```
+
+Verifies the webhook signature when a secret is given, parses a `pull_request` payload, assesses base..head in a local clone and prints the comment Markdown. It makes no network calls.
+
+## Developer interface
+
+```
+patchwork serve <repo> --history .patchwork/history.json
+```
+
+Opens a local page with the repository overview, analysis history, changed and impacted components, test recommendations, breaking findings, risk factors with their arithmetic, analysis completeness, and links from every finding to its source line. API: docs/API.md.
