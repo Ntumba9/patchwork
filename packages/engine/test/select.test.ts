@@ -84,12 +84,12 @@ const BASE = {
   "py/__init__.py": ``,
 };
 
-async function scenario(change: Record<string, string | null>) {
+async function scenario(change: Record<string, string | null>, options?: { types?: "auto" | "off" }) {
   const fx = new FixtureRepo();
   fxs.push(fx);
   const base = fx.commit("base", BASE);
   const head = fx.commit("head", change);
-  return selectTests(new GitRepo(fx.dir), base, head);
+  return selectTests(new GitRepo(fx.dir), base, head, options);
 }
 
 describe("test selection", () => {
@@ -123,9 +123,17 @@ describe("test selection", () => {
   });
 
   it("selects by file when the graph cannot follow instance calls", async () => {
+    const r = await scenario({ "src/klass.ts": `export class K {\n  run() { return 2; }\n}\n` }, { types: "off" });
+    expect(r.selected.map((s) => s.path)).toEqual(["tests/klass.test.ts"]);
+    expect(r.selected[0]).toMatchObject({ reason: "by-file" });
+    expect(r.notes.join(" ")).toMatch(/instance method K\.run/);
+  });
+
+  it("follows instance calls through the type checker", async () => {
     const r = await scenario({ "src/klass.ts": `export class K {\n  run() { return 2; }\n}\n` });
     expect(r.selected.map((s) => s.path)).toEqual(["tests/klass.test.ts"]);
-    expect(r.notes.join(" ")).toMatch(/instance method K\.run/);
+    expect(r.selected[0]).toMatchObject({ reason: "depends", confidence: "CONFIRMED" });
+    expect(r.notes.join(" ")).not.toMatch(/instance method K\.run/);
   });
 
   it("recommends the full suite when the effect cannot be traced", async () => {

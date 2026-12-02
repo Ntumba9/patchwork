@@ -14,6 +14,8 @@ export interface SelectOptions {
   maxDepth?: number;
   cache?: FactsCache;
   maxFileBytes?: number;
+  /** "auto" resolves TypeScript instance calls with the type checker, "off" never does. Default "auto". */
+  types?: "auto" | "off";
 }
 
 export type SelectionReason = "changed" | "support-file" | "depends" | "fixture" | "by-file";
@@ -71,7 +73,7 @@ function symbolOfNode(id: string): string | undefined {
 
 export async function selectTests(repo: GitRepo, baseRev: string, headRev: string, options: SelectOptions = {}): Promise<SelectionReport> {
   const maxDepth = options.maxDepth ?? 10;
-  const run = await runImpact(repo, baseRev, headRev, { maxDepth, ...(options.cache ? { cache: options.cache } : {}), ...(options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {}) });
+  const run = await runImpact(repo, baseRev, headRev, { maxDepth, ...(options.cache ? { cache: options.cache } : {}), ...(options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {}), ...(options.types ? { types: options.types } : {}) });
   return selectFromRun(run, maxDepth);
 }
 
@@ -184,14 +186,12 @@ export function selectFromRun(run: ImpactRun, maxDepth = 10): SelectionReport {
     }
   }
 
-  // 4. By-file fallback where the graph cannot follow a use.
+  // 4. By-file fallback where the graph cannot follow a use. Driven by the impact report's insufficient list, so a
+  // method whose instance calls the type checker resolved no longer widens selection to the whole file.
   const filesToWiden = new Map<string, { why: string; note: string }>();
-  for (const s of report.seeds) {
-    if (s.kind === "method" && s.change !== "added" && s.change !== "deleted" && !s.note?.includes("static")) {
-      filesToWiden.set(s.path, { why: `instance method ${s.symbol} changed`, note: `instance method ${s.symbol} changed: calls on instances are not tracked by the graph, so tests that depend on ${s.path} are selected by file` });
-    }
-  }
   for (const i of report.insufficient) {
+    const inst = /^instance method (\S+) changed/.exec(i.reason);
+    if (inst && i.path) filesToWiden.set(i.path, { why: `instance method ${inst[1]} changed`, note: `${i.reason}, so tests that depend on ${i.path} are selected by file` });
     const m = /^star import of changed module (\S+)/.exec(i.reason);
     if (m && i.path) filesToWiden.set(i.path, { why: `star import of changed module ${m[1]}`, note: `${i.path} star-imports changed module ${m[1]}: tests that depend on ${i.path} are selected by file` });
   }

@@ -11,6 +11,8 @@ export interface ImpactOptions {
   maxDepth?: number;
   cache?: FactsCache;
   maxFileBytes?: number;
+  /** "auto" resolves TypeScript instance calls with the type checker, "off" never does. Default "auto". */
+  types?: "auto" | "off";
 }
 
 export type SeedChange = "added" | "deleted" | "modified" | "signature_changed" | "unexported" | "module_level";
@@ -226,7 +228,8 @@ export async function runImpact(repo: GitRepo, baseRev: string, headRev: string,
   const snapOpts = { ...(options.cache ? { cache: options.cache } : {}), ...(options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {}) };
   const diff = await analyseDiff(repo, baseRev, headRev, options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {});
   const [baseSnap, headSnap] = await Promise.all([analyseSnapshot(repo, diff.base.commit, snapOpts), analyseSnapshot(repo, diff.head.commit, snapOpts)]);
-  const [baseBuilt, headBuilt] = await Promise.all([buildGraph(repo, baseSnap), buildGraph(repo, headSnap)]);
+  const buildOpts = options.types ? { types: options.types } : {};
+  const [baseBuilt, headBuilt] = await Promise.all([buildGraph(repo, baseSnap, buildOpts), buildGraph(repo, headSnap, buildOpts)]);
   const texts = new Map<string, string>();
   const wanted = diff.files.filter((f) => f.language !== "other" && isSourceLike(f) && f.hunks.length > 0);
   const blobs = await repo.readBlobs(wanted.flatMap((f) => [f.baseBlob, f.headBlob].filter((x): x is string => Boolean(x))));
@@ -453,7 +456,22 @@ export function computeImpact(diff: DiffAnalysis, baseSnap: SnapshotAnalysis, he
   }
   for (const s of seeds) {
     if (s.kind === "method" && s.change !== "added" && !s.note?.includes("static")) {
-      insufficient.push({ path: s.path, reason: `instance method ${s.symbol} changed: calls on instances (obj.method()) are not tracked, so callers may be missing from the impact list` });
+      const lang = headSnap.files.find((f) => f.path === s.path)?.language;
+      if (lang === "typescript" || lang === "javascript") {
+        // The type checker resolves instance calls. What remains unknown: resolution skipped, or a dynamic call by name.
+        const tr = headGraph.typeResolution;
+        const methodName = s.symbol?.split(".").pop();
+        if (!tr?.enabled) {
+          insufficient.push({ path: s.path, reason: `instance method ${s.symbol} changed: type resolution did not run${tr?.note ? ` (${tr.note})` : ""}, so calls on instances (obj.method()) are not tracked and callers may be missing from the impact list` });
+        } else if (methodName && tr.dynamicCalls.some((c) => c.name === methodName)) {
+          insufficient.push({ path: s.path, reason: `instance method ${s.symbol} changed: a call to ${methodName} on a dynamically typed value could not be resolved, so callers may be missing from the impact list` });
+        } else if (methodName && tr.wideDispatches.some((c) => c.name === methodName)) {
+          const wide = tr.wideDispatches.find((c) => c.name === methodName)!;
+          insufficient.push({ path: s.path, reason: `instance method ${s.symbol} changed: a call to ${methodName} in ${wide.path}:${wide.line} can dispatch to more overriding methods than are tracked, so callers may be missing from the impact list` });
+        }
+      } else {
+        insufficient.push({ path: s.path, reason: `instance method ${s.symbol} changed: calls on instances (obj.method()) are not tracked, so callers may be missing from the impact list` });
+      }
     }
   }
 

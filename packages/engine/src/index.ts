@@ -5,7 +5,8 @@ export { analyseSnapshot, computeCompleteness, type AnalyseOptions } from "./ana
 export { analyseDiff, compareSymbols, type DiffOptions } from "./diff.js";
 export { parseFiles, type ParseInput } from "./parse.js";
 export { extractTypeScript } from "./adapters/typescript.js";
-export { buildGraph, buildGraphFromFacts, type BuiltGraph, type BuildStats } from "./build-graph.js";
+export { buildGraph, buildGraphFromFacts, type BuiltGraph, type BuildStats, type BuildOptions } from "./build-graph.js";
+export { resolveTypes, type TypeResolution, type TypeResolutionStats, type TypeRef, type DynamicCall, type WideDispatch, type TypeLimits } from "./type-resolve.js";
 export { DependencyGraph, fileId, symbolNodeId, type GraphEdge, type GraphNode, type Confidence, type EdgeKind } from "./graph.js";
 export { MemoryFactsCache, openSqliteCache, type FactsCache } from "./cache.js";
 export { analyseImpact, runImpact, dependantEdgeFilter, computeImpact, type ImpactReport, type Impact, type ImpactSeed, type ImpactOptions } from "./impact.js";

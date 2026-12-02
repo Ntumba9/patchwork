@@ -75,6 +75,20 @@ export interface ValidationIssue {
 export class DependencyGraph {
   readonly nodes = new Map<string, GraphNode>();
   readonly edges: GraphEdge[] = [];
+  /**
+   * Summary of type-checker member resolution, present only when the graph was built with type information.
+   * Absent means instance calls (obj.method()) were not resolved: a Python graph, resolution turned off,
+   * or a repository over the size limit.
+   */
+  typeResolution?: {
+    enabled: boolean;
+    /** Calls on values typed any or unknown that could not be resolved statically. */
+    dynamicCalls: { path: string; line: number; name: string }[];
+    /** Calls that can dispatch to more overriding methods than the fan-out limit; their targets are not all tracked. */
+    wideDispatches: { path: string; line: number; name: string; targets: number }[];
+    /** Why resolution did not run or was partial. */
+    note?: string;
+  };
   private readonly outIndex = new Map<string, GraphEdge[]>();
   private readonly inIndex = new Map<string, GraphEdge[]>();
   private readonly edgeKeys = new Map<string, GraphEdge>();

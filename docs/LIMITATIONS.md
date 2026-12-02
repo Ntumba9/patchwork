@@ -10,7 +10,9 @@
 
 ## Resolution and graph (Phase 2)
 
-- Instance method calls (`obj.method()`) are not linked. Only calls through imported names, namespace imports (`ns.fn()`) and class static access (`Class.member`) produce edges. Callers of an instance method are therefore under-reported until a type-aware pass exists.
+- Instance method calls (`obj.method()`) in TypeScript and JavaScript are resolved by the type checker (ADR 0011): imports, aliases, factory returns and inheritance are followed. Calls on `any` or `unknown` values are matched by method name only when at most three methods share it, and a call with more than five possible overrides is recorded as a wide dispatch, not listed. Both remainders are reported on the graph and in the impact caveats. Python instance calls are still not resolved.
+- Type resolution runs the TypeScript checker in-process and shares the host's memory limit. A pathological hierarchy (an 800-class chain in which every class adds a uniquely named method) exhausted the default Node heap in testing. The file and byte caps bound but do not eliminate this; isolated execution with a memory limit is planned for the hardening phase.
+- Type resolution answers come from the whole repository compiling as one program. A file with type errors still gets answers, from the checker's error recovery, and those answers are only as good as that recovery.
 - An import used only inside a function produces a file-level edge, not a symbol-level one, when the binding is function-scoped.
 - Names brought in by a star import (`from x import *`, `export *` used locally) are not tracked as references. The star import itself is recorded as an UNRESOLVED edge with the reason.
 - Block scoping for `var` is approximated. Shadowing detection can miss a hoisted `var`.
@@ -23,8 +25,8 @@
 
 ## Impact analysis (Phase 3)
 
-- Impact is as complete as the graph. Callers through instance methods, star-imported names and dynamic imports are not found, and the report says so when a changed component is exposed to them.
-- Changing a class lists dependants of the class even when only one method changed, because instance calls are not tracked.
+- Impact is as complete as the graph. Callers through Python instance methods, unresolved dynamic calls and wide dispatches, star-imported names and dynamic imports are not found, and the report says so when a changed component is exposed to them.
+- Changing a class lists dependants of the class even when only one method changed, because a class-level change is not split by member. A changed method finds its instance callers through type resolution.
 - A `module_level` seed means a hunk touched code outside any symbol. Class attributes, top-level statements and imports all land here. It then reports every importer of that file, which over-reports.
 - Test files with top-level `describe` or `it` calls are module-level code, so edits to them seed `module_level` and list their importers.
 - Database schema files are listed as changed and not analysed. Dependency changes are read from `package.json` and `requirements*.txt` only. Lockfiles and other manifests are not compared.
@@ -83,6 +85,6 @@
 ## Impact classification
 
 - The `import-only` decision relies on reference tracking. Names used through computed property access on a namespace, `eval` or string-based lookup are not tracked, so a file can be listed as not affected when it reaches the symbol that way.
-- Uses of a class member through an instance (`obj.method()`) are still not resolved. A changed instance method is reported as insufficient information until type-aware resolution lands.
+- Uses of a class member through an instance are resolved for TypeScript and JavaScript by the type checker. What stays unresolved: Python instance calls, calls on `any` or `unknown` values (name-matched only when unambiguous), and dispatches wider than the override fan-out limit. A changed instance method exposed to one of those is reported as insufficient information.
 - A `type-only` exclusion applies only to functions, methods and annotated variables whose declared type is explicit. Components with inferred types stay `uncertain`.
 - Inherited members: a subclass is linked to a changed class (`structural_dependency`) but not to a changed method it inherits, unless the method is called by name.

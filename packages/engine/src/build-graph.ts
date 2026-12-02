@@ -1,4 +1,5 @@
 import { GitRepo } from "./git.js";
+import { decodeSource } from "./parse.js";
 import {
   DependencyGraph,
   externalId,
@@ -11,6 +12,7 @@ import { PythonResolver } from "./resolve-py.js";
 import { basename } from "./resolve-types.js";
 import type { ModuleTarget } from "./resolve-types.js";
 import { TsResolver } from "./resolve-ts.js";
+import { resolveTypes, type TypeLimits, type TypeResolution, type TypeResolutionStats } from "./type-resolve.js";
 import type { FileRecord, ImportFact, ImportName, ParseResult, SnapshotAnalysis, SymbolFact } from "./types.js";
 
 type Cursor = { path?: string; dotted?: string };
@@ -39,6 +41,13 @@ export interface BuildStats {
   files: number;
   imports: { total: number; toFile: number; external: number; unresolved: number };
   references: { total: number; resolved: number; external: number; unresolved: number; shadowedSkipped: number };
+  typeResolution: TypeResolutionStats;
+}
+
+export interface BuildOptions {
+  /** "auto" runs the type checker when the repository is small enough, "off" never does. Default "auto". */
+  types?: "auto" | "off";
+  typeLimits?: TypeLimits;
 }
 
 export interface BuiltGraph {
@@ -50,7 +59,7 @@ export interface BuiltGraph {
 const CONFIG_FILE = /(^|\/)(tsconfig[^/]*\.json|jsconfig\.json|package\.json)$/;
 
 /** Reads the configuration files module resolution needs, then builds the graph. */
-export async function buildGraph(repo: GitRepo, snapshot: SnapshotAnalysis): Promise<BuiltGraph> {
+export async function buildGraph(repo: GitRepo, snapshot: SnapshotAnalysis, options: BuildOptions = {}): Promise<BuiltGraph> {
   const wanted = snapshot.files.filter((f) => CONFIG_FILE.test(f.path) && f.size <= 512 * 1024 && !/(^|\/)node_modules\//.test(f.path));
   const blobs = await repo.readBlobs(wanted.map((f) => f.blobSha));
   const jsonText = new Map<string, string>();
@@ -58,11 +67,21 @@ export async function buildGraph(repo: GitRepo, snapshot: SnapshotAnalysis): Pro
     const buf = blobs.get(f.blobSha);
     if (buf) jsonText.set(f.path, buf.toString("utf8"));
   }
-  return buildGraphFromFacts(snapshot, jsonText);
+  let types: TypeResolution | undefined;
+  if (options.types !== "off") {
+    const tsFiles = snapshot.files.filter((f) => (f.language === "typescript" || f.language === "javascript") && f.facts && f.status !== "failed" && !f.skipReason);
+    const sources = await repo.readBlobs(tsFiles.map((f) => f.blobSha));
+    const inputs = tsFiles.flatMap((f) => {
+      const buf = sources.get(f.blobSha);
+      return buf ? [{ path: f.path, text: decodeSource(buf).text }] : [];
+    });
+    types = resolveTypes(inputs, jsonText, options.typeLimits);
+  }
+  return buildGraphFromFacts(snapshot, jsonText, types);
 }
 
 /** Pure graph construction from per-file facts. Deterministic for a given input. */
-export function buildGraphFromFacts(snapshot: SnapshotAnalysis, jsonText: ReadonlyMap<string, string>): BuiltGraph {
+export function buildGraphFromFacts(snapshot: SnapshotAnalysis, jsonText: ReadonlyMap<string, string>, types?: TypeResolution): BuiltGraph {
   const started = performance.now();
   const allPaths = new Set(snapshot.files.filter((f) => f.skipReason !== "symlink" && f.skipReason !== "submodule").map((f) => f.path));
   const ts = new TsResolver(allPaths, jsonText);
@@ -72,6 +91,7 @@ export function buildGraphFromFacts(snapshot: SnapshotAnalysis, jsonText: Readon
     files: 0,
     imports: { total: 0, toFile: 0, external: 0, unresolved: 0 },
     references: { total: 0, resolved: 0, external: 0, unresolved: 0, shadowedSkipped: 0 },
+    typeResolution: types?.stats ?? { enabled: false, files: 0, calls: 0, confirmed: 0, inferred: 0, untypedReceivers: 0, wideDispatches: 0, durationMs: 0, note: "not requested" },
   };
 
   const ctxs = new Map<string, FileCtx>();
@@ -470,6 +490,38 @@ export function buildGraphFromFacts(snapshot: SnapshotAnalysis, jsonText: Readon
         meta: { uses: [ref.use] },
       });
     }
+  }
+
+  // --- type-resolved member calls and constructors
+  if (types?.stats.enabled) {
+    const add = (fromPath: string, line: number, toPath: string, qn: string, use: string, rule: string, confidence: Confidence, note: string) => {
+      const ctx = ctxs.get(fromPath);
+      const target = ctxs.get(toPath)?.byId.get(qn);
+      if (!ctx || !target) return;
+      const from = containerOf(ctx, line);
+      const to = symbolNodeId(toPath, target.id);
+      if (from === to || !graph.nodes.has(to)) return;
+      graph.addEdge({ from, to, kind: "REFERENCES", confidence, rule, evidence: [{ path: fromPath, line, note }], meta: { uses: [use] } });
+    };
+    for (const r of types.refs) add(r.fromPath, r.line, r.toPath, r.toQualifiedName, r.use, r.rule, r.confidence, r.note);
+    // Calls on values typed any or unknown: link to same-named methods only when few methods share the name.
+    const methodsByName = new Map<string, { path: string; qn: string }[]>();
+    for (const ctx of ctxs.values()) {
+      if (ctx.isPython) continue;
+      for (const s of ctx.facts.symbols) if (s.kind === "method" && !s.isStatic && !s.name.includes(" ") && s.name !== "constructor") methodsByName.set(s.name, [...(methodsByName.get(s.name) ?? []), { path: ctx.rec.path, qn: s.qualifiedName }]);
+    }
+    for (const c of types.dynamicCalls) {
+      const candidates = methodsByName.get(c.name) ?? [];
+      if (candidates.length === 0 || candidates.length > 3) continue;
+      for (const m of candidates) add(c.fromPath, c.line, m.path, m.qn, "call", "untyped-receiver-name-match", "INFERRED", `call to ${c.name} on a value typed any or unknown; matched by method name only`);
+    }
+    graph.typeResolution = {
+      enabled: true,
+      dynamicCalls: types.dynamicCalls.map((c) => ({ path: c.fromPath, line: c.line, name: c.name })),
+      wideDispatches: types.wideDispatches.map((c) => ({ path: c.fromPath, line: c.line, name: c.name, targets: c.targets })),
+    };
+  } else if (types) {
+    graph.typeResolution = { enabled: false, dynamicCalls: [], wideDispatches: [], ...(types.stats.note ? { note: types.stats.note } : {}) };
   }
 
   return { graph, stats, durationMs: Math.round((performance.now() - started) * 10) / 10 };

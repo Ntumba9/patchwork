@@ -22,12 +22,12 @@ const BASE = {
   "app/star.py": `from app.base import *\n`,
 };
 
-async function scenario(change: Record<string, string | null>, depth = 5) {
+async function scenario(change: Record<string, string | null>, depth = 5, options?: { types?: "auto" | "off" }) {
   const fx = new FixtureRepo();
   fxs.push(fx);
   const base = fx.commit("base", BASE);
   const head = fx.commit("head", change);
-  return analyseImpact(new GitRepo(fx.dir), base, head, { maxDepth: depth });
+  return analyseImpact(new GitRepo(fx.dir), base, head, { maxDepth: depth, ...options });
 }
 const ids = (r: { impacts: { node: string }[] }) => r.impacts.map((i) => i.node.replace(/^(file|sym):/, ""));
 
@@ -98,8 +98,15 @@ describe("impact analysis", () => {
     const reasons = r.insufficient.map((i) => `${i.path ?? ""} ${i.reason}`).join("\n");
     expect(reasons).toContain("schema.sql");
     expect(reasons).toMatch(/app\/star\.py.*star import of changed module app\/base\.py/);
-    expect(reasons).toMatch(/instance method Cart\.total changed/);
+    // Cart.total is TypeScript: the type checker tracks instance calls, so no instance-method caveat is reported.
+    expect(reasons).not.toMatch(/instance method Cart\.total changed/);
     expect(ids(r)).toContain("app/use.py#go");
+  });
+
+  it("reports the instance-method caveat when type resolution is off", async () => {
+    const r = await scenario({ "src/core.ts": BASE["src/core.ts"].replace("total() { return price(1); }", "total() { return price(2); }") }, 5, { types: "off" });
+    const reasons = r.insufficient.map((i) => i.reason).join("\n");
+    expect(reasons).toMatch(/instance method Cart\.total changed: type resolution did not run/);
   });
 
   it("ignores formatting-only changes", async () => {

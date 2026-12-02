@@ -42,6 +42,18 @@ How to read this:
 - The first run of this benchmark on TypeScript had impact recall 0.68 and missed an affected test in 6 of 30 mutations. The cause was a real bug: `const { f } = require("./m")` created a local symbol that shadowed the import binding. It is fixed and covered by regression tests. The benchmark found it, not a review.
 - Not measured: Python repositories using decorators, metaclasses or `importlib`, TypeScript path aliases, monorepo package imports, and dynamic imports inside functions (a known gap, see LIMITATIONS).
 
+## Type-aware member resolution
+
+`buildGraph` resolves TypeScript instance calls with the type checker (ADR 0011). Measured cost of the resolution pass alone on generated repositories, same machine as above:
+
+| Repository | Files | Resolution | Result |
+| --- | --- | --- | --- |
+| module chain with one call per file | 50 | 575 ms (first program, includes parsing the compiler's lib files) | 49 of 49 calls confirmed |
+| module chain with one call per file | 200 | 369 ms | 199 of 199 calls confirmed |
+| override chain, every class overrides `m` | 800 | 2064 ms | 799 confirmed, 794 wide dispatches (fan-out cap 5) instead of 319,600 inferred edges |
+
+Accuracy counts on the synthetic corpus above are unchanged by the pass. The performance table below predates type resolution, so its `assess` cells do not include it; the benchmark phase of this refinement re-measures them.
+
 ## Performance
 
 `bench/perf.mjs` runs the CLI as a subprocess. Wall time includes node start-up. Memory is the peak resident set of the largest child process (the node process), read through `getrusage`. Repositories are shallow clones, so tree sizes are modest.
