@@ -14,6 +14,8 @@ import {
 export interface AnalyseOptions {
   /** Files larger than this are recorded as skipped, not parsed. Default 1 MB. */
   maxFileBytes?: number;
+  /** Repositories with more tree entries than this are refused outright. Default 20000. */
+  maxFiles?: number;
   /** When given, facts for unchanged blobs are read from the cache and new facts are written to it. */
   cache?: FactsCache;
   /** Cooperative cancellation: checked between stages. Aborted runs throw CancelledError. */
@@ -21,6 +23,7 @@ export interface AnalyseOptions {
 }
 
 const DEFAULT_MAX_FILE_BYTES = 1_000_000;
+const DEFAULT_MAX_FILES = 20_000;
 
 /**
  * Analyses every source file at a commit. Per-file failures are recorded on the file and never
@@ -33,6 +36,10 @@ export async function analyseSnapshot(repo: GitRepo, rev: string, options: Analy
   const commit = await repo.resolveCommit(rev);
   const tree = await repo.listTree(commit);
   throwIfAborted(options.signal);
+  const maxFiles = options.maxFiles ?? DEFAULT_MAX_FILES;
+  if (tree.length > maxFiles) {
+    throw new Error(`repository tree has ${tree.length} entries, above the ${maxFiles} limit; pass a higher maxFiles to analyse it anyway`);
+  }
 
   const files: FileRecord[] = [];
   const toRead: { index: number; sha: string }[] = [];

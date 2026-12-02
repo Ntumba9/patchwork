@@ -11,6 +11,8 @@ export interface ImpactOptions {
   maxDepth?: number;
   cache?: FactsCache;
   maxFileBytes?: number;
+  /** Repositories with more tree entries than this are refused outright. Default 20000. */
+  maxFiles?: number;
   /** "auto" resolves TypeScript instance calls with the type checker, "off" never does. Default "auto". */
   types?: "auto" | "off";
   /** Cooperative cancellation: checked between stages. Aborted runs throw CancelledError. */
@@ -228,7 +230,7 @@ export async function runImpact(repo: GitRepo, baseRev: string, headRev: string,
   const started = performance.now();
   const maxDepth = options.maxDepth ?? 5;
   throwIfAborted(options.signal);
-  const snapOpts = { ...(options.cache ? { cache: options.cache } : {}), ...(options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {}), ...(options.signal ? { signal: options.signal } : {}) };
+  const snapOpts = { ...(options.cache ? { cache: options.cache } : {}), ...(options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {}), ...(options.maxFiles ? { maxFiles: options.maxFiles } : {}), ...(options.signal ? { signal: options.signal } : {}) };
   const diff = await analyseDiff(repo, baseRev, headRev, options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {});
   throwIfAborted(options.signal);
   const [baseSnap, headSnap] = await Promise.all([analyseSnapshot(repo, diff.base.commit, snapOpts), analyseSnapshot(repo, diff.head.commit, snapOpts)]);

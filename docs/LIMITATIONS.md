@@ -9,6 +9,7 @@ Exists:
 - The Python parser is a helper process: `python3 -I` (isolated mode), environment scrubbed to PATH only, a 1 GB address-space rlimit set by the helper itself, a wall clock timeout enforced with SIGKILL, batches capped at 100 files or 4 MB, and a batch that fails is split so one bad file cannot hide its neighbours. No repository code runs; `ast.parse` only.
 - TypeScript type resolution runs in a worker thread with a 512 MB heap limit and a 60 s wall clock limit. A pathological repository disables the pass with a recorded reason instead of killing the process.
 - Type resolution also has a file cap (1500) and a source byte cap (12 MB); the snapshot analyser and diff have a per-file byte cap (1 MB default); a parse-level recursion or runaway regex has no guard beyond the file size cap.
+- A repository-wide file-count limit (20000 tree entries by default, overridable) refuses oversized repositories before any parsing starts. Total byte size is not capped.
 - Malformed and hostile files are covered by the adversarial test suite (syntax errors in both languages, pathological nesting, binary content, huge literals, symlink and submodule handling).
 - The graph algorithms are iterative (Tarjan, traversals), so deep graphs do not overflow the call stack.
 - The webhook endpoint verifies the HMAC signature before parsing, caps bodies at 1 MB, binds to loopback by default and never logs secrets.
@@ -17,7 +18,6 @@ Exists:
 Does not exist yet:
 - No overall memory budget for the Node process itself. The pieces are capped (parse batches, type worker, git output) but a large repository can still grow the main heap through the graph itself.
 - No per-request deadline in the developer interface or the webhook analysis queue. A very large analysis occupies its queue slot until it finishes.
-- No global repository size limit. File count and bytes are capped per concern, not in total.
 - The Python helper inherits the user's filesystem and network permissions. It only reads its stdin payload and calls `ast.parse`, but nothing enforces that at the OS level (no seccomp, no sandbox-exec). A supply-chain compromise of the helper script itself would run with user privileges.
 - Temp directories in tests and benchmarks clean themselves up; the CLI itself creates none.
 

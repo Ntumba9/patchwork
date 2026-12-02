@@ -65,4 +65,11 @@ describe("analyseSnapshot", () => {
     expect(snap.completeness.ratio).toBe(1);
     empty.cleanup();
   });
+
+  it("refuses a repository above the maxFiles limit", async () => {
+    fx.commit("c1", {});
+    const repo = new GitRepo(fx.dir);
+    await expect(analyseSnapshot(repo, "HEAD", { maxFiles: 2 })).rejects.toThrow(/above the 2 limit/);
+    await expect(analyseSnapshot(repo, "HEAD")).resolves.toBeTruthy(); // default limit is far above this fixture
+  });
 });
