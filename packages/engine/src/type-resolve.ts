@@ -197,7 +197,7 @@ export function resolveTypes(files: TypeFile[], configs: ReadonlyMap<string, str
     const seen = new Set<string>([key]);
     const queue = [key];
     while (queue.length) {
-      for (const c of children.get(queue.shift() as string) ?? []) if (!seen.has(c)) (seen.add(c), out.push(c), queue.push(c));
+      for (const c of children.get(queue.shift() as string) ?? []) if (!seen.has(c)) { seen.add(c); out.push(c); queue.push(c); }
     }
     return out;
   };

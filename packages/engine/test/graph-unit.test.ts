@@ -35,7 +35,7 @@ describe("DependencyGraph", () => {
     expect(e.evidence.length).toBeLessThanOrEqual(5);
   });
   it("keeps typeOnly only while every contributing import is type-only", () => {
-    const g = chain(2);
+    chain(2);
     const g2 = new DependencyGraph();
     g2.addNode({ id: "file:a", kind: "file", label: "a" });
     g2.addNode({ id: "file:b", kind: "file", label: "b" });

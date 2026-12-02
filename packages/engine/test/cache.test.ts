@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { analyseSnapshot } from "../src/analyze.js";
 import { openSqliteCache } from "../src/cache.js";
 import { GitRepo } from "../src/git.js";
-import { ANALYZER_VERSION, type ParseResult } from "../src/types.js";
+import type { ParseResult } from "../src/types.js";
 import { FixtureRepo } from "./fixture.js";
 
 const dirs: string[] = [];

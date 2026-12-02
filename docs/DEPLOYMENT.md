@@ -55,3 +55,7 @@ It binds to `127.0.0.1:7420`. There is no authentication and no TLS. Do not bind
 - The SQLite cache holds parsed analysis keyed by commit and analyzer version. Deleting the file is always safe.
 - The history file for `serve` is plain JSON.
 - Nothing is written inside the analysed repository.
+
+## npm distribution assessment
+
+`@patchwork/engine` and `@patchwork/cli` are publishable in shape: both build to `dist`, declare `files`/`bin`, and `npm pack --dry-run` succeeds. The CLI depends on the engine by exact version, so they would be published together. Python analysis still requires `python3` on the user's machine; that cannot be packaged away. The packages are version 0.1.0 and the repository root is private; nothing has been published, and publishing should wait until the GitHub App integration has been verified live. No Docker image is provided: the tool is a Node CLI plus a local python3, and a container would add a wrapper without changing reproducibility, since `npm ci` plus the CI workflow already pin the environment.

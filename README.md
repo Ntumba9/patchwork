@@ -2,7 +2,9 @@
 
 Change impact analysis and regression test selection from Git diffs. Deterministic static analysis. Repository code is never executed and no predictions come from trained models.
 
-Status: Phase 9 of 9 (release preparation). The engine, CLI, breaking-change detection, risk scoring and the GitHub payload layer exist. A local web interface and JSON API exist (`patchwork serve`, see docs/API.md). The live GitHub App and the Postgres-backed multi-user server are not built. See [docs/ROADMAP.md](docs/ROADMAP.md).
+**Local alpha: core analysis implemented; GitHub App integration and production deployment pending.**
+
+The engine, CLI, breaking-change detection, risk scoring, local web interface and JSON API (`patchwork serve`, see docs/API.md) work locally and are covered by tests. The GitHub App webhook endpoint and API client are implemented and tested against simulated payloads only; they have never been verified against github.com (see docs/GITHUB-APP.md). The Postgres-backed multi-user server is not built. Nothing here is production-ready. See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## What works today
 

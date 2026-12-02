@@ -49,7 +49,7 @@ export function discoverRoutes(snapshot: SnapshotAnalysis): Route[] {
           if (!m) continue;
           const [, , verb, , path, rest] = m;
           if (verb === "route") {
-            const methods = /methods\s*=\s*[\[(]([^\])]*)[\])]/.exec(rest ?? "");
+            const methods = /methods\s*=\s*[[(]([^\])]*)[\])]/.exec(rest ?? "");
             const list = methods ? [...methods[1]!.matchAll(/['"]([A-Za-z]+)['"]/g)].map((x) => x[1]!.toUpperCase()) : ["GET"];
             for (const method of list) out.push({ method, path: path!, file: rec.path, line: s.startLine, framework: fw, handler: s.id });
           } else out.push({ method: verb!.toUpperCase(), path: path!, file: rec.path, line: s.startLine, framework: fw, handler: s.id });

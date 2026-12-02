@@ -39,6 +39,7 @@ const GIT_ENV: NodeJS.ProcessEnv = {
   LC_ALL: "C",
 };
 
+// eslint-disable-next-line no-control-regex -- matching control characters is the point: revisions containing them are rejected
 const SAFE_REV = /^[^\s\u0000-\u001f\u007f:?*[\\]+$/;
 
 interface RunOptions {

@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { GitRepo, analyseSnapshot, assess, buildGraph, fileId } from "../packages/engine/dist/index.js";
+import { GitRepo, analyseSnapshot, assess, buildGraph } from "../packages/engine/dist/index.js";
 
 const args = process.argv.slice(2);
 const opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d);
