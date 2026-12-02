@@ -42,6 +42,17 @@ How to read this:
 - The first run of this benchmark on TypeScript had impact recall 0.68 and missed an affected test in 6 of 30 mutations. The cause was a real bug: `const { f } = require("./m")` created a local symbol that shadowed the import binding. It is fixed and covered by regression tests. The benchmark found it, not a review.
 - Not measured: Python repositories using decorators, metaclasses or `importlib`, TypeScript path aliases, monorepo package imports, and dynamic imports inside functions (a known gap, see LIMITATIONS).
 
+## Mutation validation of test selection
+
+`bench/mutation.mjs` applies real semantic mutations to generated repositories, runs the selected tests and the full suite, and compares. Methodology and limits are in `docs/MUTATION-TESTING.md`; raw output in `bench/results/mutation.json`. Committed run (3 seeds x 6 mutations, 20-module repos):
+
+| Language | Mutations | Killed by full suite | Caught by selected | Missed | Detection rate |
+| --- | --- | --- | --- | --- | --- |
+| Python (per-test selection) | 18 | 13 | 13 | 0 | 1.00 |
+| TypeScript (per-file selection) | 18 | 13 | 13 | 0 | 1.00 |
+
+Only mutations the full suite catches count toward the rate. The 5 uncaught mutations per language hit deliberately uncovered modules and are reported separately. The corpus is simple generated code; the rate is demonstrated on it and does not claim more.
+
 ## Type-aware member resolution
 
 `buildGraph` resolves TypeScript instance calls with the type checker (ADR 0011). Measured cost of the resolution pass alone on generated repositories, same machine as above:

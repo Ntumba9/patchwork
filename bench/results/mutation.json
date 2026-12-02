@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "date": "2026-12-02T20:01:38.665Z",
+    "node": "v22.23.5",
+    "python": "Python 3.10.12",
+    "seeds": 3,
+    "mutationsPerSeed": 6,
+    "modulesPerRepo": 20,
+    "operators": [
+      "negate-constant",
+      "bump-constant"
+    ],
+    "note": "Detection rate counts only mutations the full suite catches. Mutations on uncovered code are reported separately, never counted as selection successes or failures.",
+    "wallSeconds": 63
+  },
+  "python": {
+    "mutations": 18,
+    "killedByFullSuite": 13,
+    "notKilledByFullSuite": 5,
+    "caughtBySelected": 13,
+    "missedBySelected": 0,
+    "detectionRate": 1,
+    "fullSuiteRecommended": 0,
+    "misses": [],
+    "uncoveredExamples": [
+      "negate-constant pkg/m19.py",
+      "negate-constant pkg/m19.py",
+      "bump-constant pkg/m11.py",
+      "bump-constant pkg/m11.py",
+      "negate-constant pkg/m11.py"
+    ]
+  },
+  "typescript": {
+    "mutations": 18,
+    "killedByFullSuite": 13,
+    "notKilledByFullSuite": 5,
+    "caughtBySelected": 13,
+    "missedBySelected": 0,
+    "detectionRate": 1,
+    "fullSuiteRecommended": 0,
+    "misses": [],
+    "uncoveredExamples": [
+      "negate-constant src/m19.ts",
+      "bump-constant src/m11.ts",
+      "bump-constant src/m19.ts",
+      "negate-constant src/m15.ts",
+      "bump-constant src/m19.ts"
+    ]
+  }
+}

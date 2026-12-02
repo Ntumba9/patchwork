@@ -4,13 +4,19 @@
   "version": "0.1.0",
   "description": "Change impact analysis and regression test selection from Git diffs",
   "license": "MIT",
-  "workspaces": ["packages/*"],
-  "engines": { "node": ">=22" },
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "npm run build -w @patchwork/engine && npm run build -w @patchwork/cli",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "verify": "node scripts/verify.mjs",
-    "demo": "node scripts/make-demo.mjs"
+    "demo": "node scripts/make-demo.mjs",
+    "bench:accuracy": "node bench/accuracy.mjs",
+    "bench:mutation": "node bench/mutation.mjs"
   }
 }

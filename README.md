@@ -52,7 +52,7 @@ packages/cli      command line interface
 docs/             architecture, decisions, limitations
 ```
 
-See [ARCHITECTURE.md](ARCHITECTURE.md), [docs/LIMITATIONS.md](docs/LIMITATIONS.md) and [docs/adr](docs/adr).
+See [ARCHITECTURE.md](ARCHITECTURE.md), [docs/LIMITATIONS.md](docs/LIMITATIONS.md), [docs/BENCHMARKS.md](docs/BENCHMARKS.md), [docs/MUTATION-TESTING.md](docs/MUTATION-TESTING.md) and [docs/adr](docs/adr).
 
 ## Pull request comments (offline)
 
