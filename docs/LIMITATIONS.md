@@ -12,9 +12,9 @@ Exists:
 - Malformed and hostile files are covered by the adversarial test suite (syntax errors in both languages, pathological nesting, binary content, huge literals, symlink and submodule handling).
 - The graph algorithms are iterative (Tarjan, traversals), so deep graphs do not overflow the call stack.
 - The webhook endpoint verifies the HMAC signature before parsing, caps bodies at 1 MB, binds to loopback by default and never logs secrets.
+- Every public entry point accepts an `AbortSignal` checked between stages; aborting rejects with `CancelledError` (CLI exit 3), and the CLI has `--timeout-ms` for an overall deadline. The abort takes effect at the next stage boundary; it does not interrupt work currently inside the parser or the type worker.
 
 Does not exist yet:
-- No cooperative cancellation: an in-flight snapshot, graph build or assessment cannot be aborted by the caller. Timeouts only exist at the subprocess and worker boundary, not on the overall pipeline.
 - No overall memory budget for the Node process itself. The pieces are capped (parse batches, type worker, git output) but a large repository can still grow the main heap through the graph itself.
 - No per-request deadline in the developer interface or the webhook analysis queue. A very large analysis occupies its queue slot until it finishes.
 - No global repository size limit. File count and bytes are capped per concern, not in total.

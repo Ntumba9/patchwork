@@ -4,6 +4,7 @@ import { GitRepo } from "./git.js";
 import { decodeSource, parseFiles, type ParseInput } from "./parse.js";
 import {
   ANALYZER_VERSION,
+  throwIfAborted,
   type Completeness,
   type FileRecord,
   type SkipReason,
@@ -15,6 +16,8 @@ export interface AnalyseOptions {
   maxFileBytes?: number;
   /** When given, facts for unchanged blobs are read from the cache and new facts are written to it. */
   cache?: FactsCache;
+  /** Cooperative cancellation: checked between stages. Aborted runs throw CancelledError. */
+  signal?: AbortSignal;
 }
 
 const DEFAULT_MAX_FILE_BYTES = 1_000_000;
@@ -26,8 +29,10 @@ const DEFAULT_MAX_FILE_BYTES = 1_000_000;
 export async function analyseSnapshot(repo: GitRepo, rev: string, options: AnalyseOptions = {}): Promise<SnapshotAnalysis> {
   const started = performance.now();
   const maxBytes = options.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
+  throwIfAborted(options.signal);
   const commit = await repo.resolveCommit(rev);
   const tree = await repo.listTree(commit);
+  throwIfAborted(options.signal);
 
   const files: FileRecord[] = [];
   const toRead: { index: number; sha: string }[] = [];
@@ -49,6 +54,7 @@ export async function analyseSnapshot(repo: GitRepo, rev: string, options: Analy
   }
 
   const blobs = await repo.readBlobs(toRead.map((t) => t.sha));
+  throwIfAborted(options.signal);
   const inputs: ParseInput[] = [];
   for (const { index, sha } of toRead) {
     const record = files[index]!;
@@ -76,6 +82,7 @@ export async function analyseSnapshot(repo: GitRepo, rev: string, options: Analy
     else misses.push(input);
   }
   const parsed = await parseFiles(misses);
+  throwIfAborted(options.signal);
   for (const [k, v] of cached) parsed.set(k, v);
   if (cache) for (const input of misses) {
     const facts = parsed.get(input.key);

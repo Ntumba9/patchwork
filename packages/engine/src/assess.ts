@@ -11,6 +11,8 @@ export interface AssessOptions extends RiskOptions {
   maxFileBytes?: number;
   /** "auto" resolves TypeScript instance calls with the type checker, "off" never does. Default "auto". */
   types?: "auto" | "off";
+  /** Cooperative cancellation: checked between stages. Aborted runs throw CancelledError. */
+  signal?: AbortSignal;
 }
 
 export interface Assessment {
@@ -27,7 +29,7 @@ export interface Assessment {
 export async function assess(repo: GitRepo, baseRev: string, headRev: string, options: AssessOptions = {}): Promise<Assessment> {
   const started = performance.now();
   const maxDepth = options.maxDepth ?? 10;
-  const run = await runImpact(repo, baseRev, headRev, { maxDepth, ...(options.cache ? { cache: options.cache } : {}), ...(options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {}), ...(options.types ? { types: options.types } : {}) });
+  const run = await runImpact(repo, baseRev, headRev, { maxDepth, ...(options.cache ? { cache: options.cache } : {}), ...(options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {}), ...(options.types ? { types: options.types } : {}), ...(options.signal ? { signal: options.signal } : {}) });
   const selection = selectFromRun(run, maxDepth);
   const breaking = await detectBreaking(repo, run);
   const risk = scoreRisk(run.report, selection, breaking, run.headGraph, options);

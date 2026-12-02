@@ -16,6 +16,8 @@ export interface SelectOptions {
   maxFileBytes?: number;
   /** "auto" resolves TypeScript instance calls with the type checker, "off" never does. Default "auto". */
   types?: "auto" | "off";
+  /** Cooperative cancellation: checked between stages. Aborted runs throw CancelledError. */
+  signal?: AbortSignal;
 }
 
 export type SelectionReason = "changed" | "support-file" | "depends" | "fixture" | "by-file";
@@ -73,7 +75,7 @@ function symbolOfNode(id: string): string | undefined {
 
 export async function selectTests(repo: GitRepo, baseRev: string, headRev: string, options: SelectOptions = {}): Promise<SelectionReport> {
   const maxDepth = options.maxDepth ?? 10;
-  const run = await runImpact(repo, baseRev, headRev, { maxDepth, ...(options.cache ? { cache: options.cache } : {}), ...(options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {}), ...(options.types ? { types: options.types } : {}) });
+  const run = await runImpact(repo, baseRev, headRev, { maxDepth, ...(options.cache ? { cache: options.cache } : {}), ...(options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {}), ...(options.types ? { types: options.types } : {}), ...(options.signal ? { signal: options.signal } : {}) });
   return selectFromRun(run, maxDepth);
 }
 

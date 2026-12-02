@@ -2,20 +2,20 @@
 import { startServer } from "./server.js";
 import { startWebhookServer, webhookConfigFromEnv } from "./github-server.js";
 import { parseArgs } from "node:util";
-import { GitRepo, analyseDiff, analyseImpact, analyseSnapshot, assess, parsePullRequestEvent, shouldAnalyse, renderComment, verifySignature, discoverTests, mapTests, selectTests, buildGraph, fileId, openSqliteCache } from "@patchwork/engine";
+import { GitRepo, CancelledError, analyseDiff, analyseImpact, analyseSnapshot, assess, parsePullRequestEvent, shouldAnalyse, renderComment, verifySignature, discoverTests, mapTests, selectTests, buildGraph, fileId, openSqliteCache } from "@patchwork/engine";
 
 const USAGE = `patchwork <command> [options]
 
   scan  <repo> [--rev HEAD] [--json]          analyse a repository at a revision
   diff  <repo> --base <rev> --head <rev> [--json]   analyse a change between two revisions
   graph <repo> [--rev HEAD] [--json] [--cache file]          build the dependency graph: stats, cycles, unresolved imports
-  impact <repo> --base <rev> --head <rev> [--depth 5] [--json] [--cache file] [--no-types]   what a change affects, with the path that explains each item
+  impact <repo> --base <rev> --head <rev> [--depth 5] [--json] [--cache file] [--no-types] [--timeout-ms N]   what a change affects, with the path that explains each item
   tests <repo> [--rev HEAD] [--json] [--cache file]   discover tests and map them to the code they use
-  select <repo> --base <rev> --head <rev> [--depth 10] [--json] [--paths] [--cache file] [--no-types]   tests to run for a change, with reasons and gaps
+  select <repo> --base <rev> --head <rev> [--depth 10] [--json] [--paths] [--cache file] [--no-types] [--timeout-ms N]   tests to run for a change, with reasons and gaps
   serve <repo> [--port 7420] [--host 127.0.0.1] [--history file.json]   local developer interface
   github-serve   GitHub App webhook endpoint (env: PATCHWORK_GITHUB_APP_ID, PATCHWORK_GITHUB_INSTALLATION_ID, PATCHWORK_GITHUB_WEBHOOK_SECRET, PATCHWORK_GITHUB_REPO_DIR, key via PATCHWORK_GITHUB_PRIVATE_KEY or ..._PATH)
   pr-comment <repo> --event payload.json [--signature sha256=..  --secret-env VAR]   render the comment for a pull_request webhook payload (no network)
-  assess <repo> --base <rev> --head <rev> [--depth 10] [--json] [--cache file] [--no-types]   risk score, breaking changes, tests, impact in one report
+  assess <repo> --base <rev> --head <rev> [--depth 10] [--json] [--cache file] [--no-types] [--timeout-ms N]   risk score, breaking changes, tests, impact in one report
   deps  <repo> <file> [--rev HEAD] [--reverse] [--depth 3]   files a file depends on, or with --reverse, files that depend on it
 `;
 
@@ -33,7 +33,7 @@ async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
-    options: { rev: { type: "string" }, base: { type: "string" }, head: { type: "string" }, json: { type: "boolean" }, reverse: { type: "boolean" }, cache: { type: "string" }, depth: { type: "string" }, paths: { type: "boolean" }, event: { type: "string" }, signature: { type: "string" }, "secret-env": { type: "string" }, port: { type: "string" }, host: { type: "string" }, history: { type: "string" }, "no-types": { type: "boolean" } },
+    options: { rev: { type: "string" }, base: { type: "string" }, head: { type: "string" }, json: { type: "boolean" }, reverse: { type: "boolean" }, cache: { type: "string" }, depth: { type: "string" }, paths: { type: "boolean" }, event: { type: "string" }, signature: { type: "string" }, "secret-env": { type: "string" }, port: { type: "string" }, host: { type: "string" }, history: { type: "string" }, "no-types": { type: "boolean" }, "timeout-ms": { type: "string" } },
   });
   const dir = positionals[0];
   if (!dir && command !== "github-serve") {
@@ -45,6 +45,12 @@ async function main(argv: string[]): Promise<number> {
   const snapshotOptions = cache ? { cache } : {};
   try {
     return await run(command, repo, values, positionals, snapshotOptions);
+  } catch (e) {
+    if (e instanceof CancelledError) {
+      process.stderr.write(`cancelled: ${e.message}\n`);
+      return 3;
+    }
+    throw e;
   } finally {
     cache?.close();
   }
@@ -153,7 +159,7 @@ async function run(command: string, repo: GitRepo | undefined, values: Record<st
       process.stderr.write("--depth must be a positive integer\n");
       return 2;
     }
-    const r = await analyseImpact(repo, String(values.base), String(values.head), { maxDepth: depth, ...snapshotOptions, ...(values["no-types"] ? { types: "off" as const } : {}) });
+    const r = await analyseImpact(repo, String(values.base), String(values.head), { maxDepth: depth, ...snapshotOptions, ...(values["no-types"] ? { types: "off" as const } : {}), ...(values["timeout-ms"] ? { signal: AbortSignal.timeout(Number(values["timeout-ms"])) } : {}) });
     if (values.json) {
       process.stdout.write(JSON.stringify(r, null, 2) + "\n");
       return 0;
@@ -212,7 +218,7 @@ async function run(command: string, repo: GitRepo | undefined, values: Record<st
       process.stderr.write("--depth must be a positive integer\n");
       return 2;
     }
-    const r = await selectTests(repo, String(values.base), String(values.head), { maxDepth: depth, ...snapshotOptions, ...(values["no-types"] ? { types: "off" as const } : {}) });
+    const r = await selectTests(repo, String(values.base), String(values.head), { maxDepth: depth, ...snapshotOptions, ...(values["no-types"] ? { types: "off" as const } : {}), ...(values["timeout-ms"] ? { signal: AbortSignal.timeout(Number(values["timeout-ms"])) } : {}) });
     if (values.paths) {
       process.stdout.write(r.selected.map((s) => s.path).join("\n") + (r.selected.length ? "\n" : ""));
       return 0;
@@ -296,7 +302,7 @@ async function run(command: string, repo: GitRepo | undefined, values: Record<st
       process.stderr.write("--depth must be a positive integer\n");
       return 2;
     }
-    const a = await assess(repo, String(values.base), String(values.head), { maxDepth: depth, ...snapshotOptions, ...(values["no-types"] ? { types: "off" as const } : {}) });
+    const a = await assess(repo, String(values.base), String(values.head), { maxDepth: depth, ...snapshotOptions, ...(values["no-types"] ? { types: "off" as const } : {}), ...(values["timeout-ms"] ? { signal: AbortSignal.timeout(Number(values["timeout-ms"])) } : {}) });
     if (values.json) {
       process.stdout.write(JSON.stringify(a, null, 2) + "\n");
       return 0;

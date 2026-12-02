@@ -13,7 +13,7 @@ import { basename } from "./resolve-types.js";
 import type { ModuleTarget } from "./resolve-types.js";
 import { TsResolver } from "./resolve-ts.js";
 import { resolveTypesIsolated, type TypeLimits, type TypeResolution, type TypeResolutionStats } from "./type-resolve.js";
-import type { FileRecord, ImportFact, ImportName, ParseResult, SnapshotAnalysis, SymbolFact } from "./types.js";
+import { throwIfAborted, withAbort, type FileRecord, type ImportFact, type ImportName, type ParseResult, type SnapshotAnalysis, type SymbolFact } from "./types.js";
 
 type Cursor = { path?: string; dotted?: string };
 
@@ -48,6 +48,8 @@ export interface BuildOptions {
   /** "auto" runs the type checker when the repository is small enough, "off" never does. Default "auto". */
   types?: "auto" | "off";
   typeLimits?: TypeLimits;
+  /** Cooperative cancellation: checked between stages. Aborted builds throw CancelledError. */
+  signal?: AbortSignal;
 }
 
 export interface BuiltGraph {
@@ -60,6 +62,7 @@ const CONFIG_FILE = /(^|\/)(tsconfig[^/]*\.json|jsconfig\.json|package\.json)$/;
 
 /** Reads the configuration files module resolution needs, then builds the graph. */
 export async function buildGraph(repo: GitRepo, snapshot: SnapshotAnalysis, options: BuildOptions = {}): Promise<BuiltGraph> {
+  throwIfAborted(options.signal);
   const wanted = snapshot.files.filter((f) => CONFIG_FILE.test(f.path) && f.size <= 512 * 1024 && !/(^|\/)node_modules\//.test(f.path));
   const blobs = await repo.readBlobs(wanted.map((f) => f.blobSha));
   const jsonText = new Map<string, string>();
@@ -75,8 +78,9 @@ export async function buildGraph(repo: GitRepo, snapshot: SnapshotAnalysis, opti
       const buf = sources.get(f.blobSha);
       return buf ? [{ path: f.path, text: decodeSource(buf).text }] : [];
     });
-    types = await resolveTypesIsolated(inputs, jsonText, options.typeLimits);
+    types = await withAbort(resolveTypesIsolated(inputs, jsonText, options.typeLimits), options.signal);
   }
+  throwIfAborted(options.signal);
   return buildGraphFromFacts(snapshot, jsonText, types);
 }
 

@@ -10,6 +10,26 @@ export const ANALYZER_VERSION = "0.5.3";
 
 export type Language = "typescript" | "javascript" | "python" | "other";
 
+/** Thrown when an analysis is aborted through its AbortSignal. Callers can match on the class. */
+export class CancelledError extends Error {
+  constructor(message = "analysis cancelled") {
+    super(message);
+    this.name = "CancelledError";
+  }
+}
+
+/** Cooperative cancellation check. Call between pipeline stages. */
+export function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new CancelledError();
+}
+
+/** Race a promise against an abort signal. The underlying work is not stopped, only stopped being waited for. */
+export function withAbort<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return p;
+  if (signal.aborted) return Promise.reject(new CancelledError());
+  return Promise.race([p, new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(new CancelledError()), { once: true }))]);
+}
+
 export type FileKind =
   | "source"
   | "test-candidate"

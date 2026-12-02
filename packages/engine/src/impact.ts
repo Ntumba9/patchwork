@@ -4,7 +4,7 @@ import { buildGraph } from "./build-graph.js";
 import { analyseDiff } from "./diff.js";
 import { fileId, symbolNodeId, type Confidence, type DependencyGraph, type GraphEdge } from "./graph.js";
 import { GitRepo } from "./git.js";
-import type { ChangedFile, DiffAnalysis, FileRecord, SnapshotAnalysis, SymbolChange, SymbolFact } from "./types.js";
+import { throwIfAborted, type ChangedFile, type DiffAnalysis, type FileRecord, type SnapshotAnalysis, type SymbolChange, type SymbolFact } from "./types.js";
 
 export interface ImpactOptions {
   /** Maximum number of graph hops from a changed component. Default 5. */
@@ -13,6 +13,8 @@ export interface ImpactOptions {
   maxFileBytes?: number;
   /** "auto" resolves TypeScript instance calls with the type checker, "off" never does. Default "auto". */
   types?: "auto" | "off";
+  /** Cooperative cancellation: checked between stages. Aborted runs throw CancelledError. */
+  signal?: AbortSignal;
 }
 
 export type SeedChange = "added" | "deleted" | "modified" | "signature_changed" | "unexported" | "module_level";
@@ -225,16 +227,21 @@ export interface ImpactRun {
 export async function runImpact(repo: GitRepo, baseRev: string, headRev: string, options: ImpactOptions = {}): Promise<ImpactRun> {
   const started = performance.now();
   const maxDepth = options.maxDepth ?? 5;
-  const snapOpts = { ...(options.cache ? { cache: options.cache } : {}), ...(options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {}) };
+  throwIfAborted(options.signal);
+  const snapOpts = { ...(options.cache ? { cache: options.cache } : {}), ...(options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {}), ...(options.signal ? { signal: options.signal } : {}) };
   const diff = await analyseDiff(repo, baseRev, headRev, options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {});
+  throwIfAborted(options.signal);
   const [baseSnap, headSnap] = await Promise.all([analyseSnapshot(repo, diff.base.commit, snapOpts), analyseSnapshot(repo, diff.head.commit, snapOpts)]);
-  const buildOpts = options.types ? { types: options.types } : {};
+  throwIfAborted(options.signal);
+  const buildOpts = { ...(options.types ? { types: options.types } : {}), ...(options.signal ? { signal: options.signal } : {}) };
   const [baseBuilt, headBuilt] = await Promise.all([buildGraph(repo, baseSnap, buildOpts), buildGraph(repo, headSnap, buildOpts)]);
+  throwIfAborted(options.signal);
   const texts = new Map<string, string>();
   const wanted = diff.files.filter((f) => f.language !== "other" && isSourceLike(f) && f.hunks.length > 0);
   const blobs = await repo.readBlobs(wanted.flatMap((f) => [f.baseBlob, f.headBlob].filter((x): x is string => Boolean(x))));
   for (const [sha, buf] of blobs) texts.set(sha, buf.toString("utf8"));
   const report = computeImpact(diff, baseSnap, headSnap, baseBuilt.graph, headBuilt.graph, maxDepth, texts);
+  throwIfAborted(options.signal);
   const [baseTexts, headTexts] = await readManifests(repo, diff);
   report.dependencyChanges = diffDependencies(baseTexts, headTexts, report.insufficient);
   report.summary.insufficient = report.insufficient.length;
