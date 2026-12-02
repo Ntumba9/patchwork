@@ -1,0 +1,31 @@
+{
+  "node": "v22.23.5",
+  "cpus": 2,
+  "results": [
+    {
+      "name": "generated-10000-modules",
+      "filesInTree": 12500,
+      "range": "HEAD~1..HEAD",
+      "assessNoCache": {
+        "ms": 4659,
+        "peakRssMb": 459,
+        "exit": 0
+      },
+      "assessCacheCold": {
+        "ms": 3921,
+        "peakRssMb": 443,
+        "exit": 0
+      },
+      "assessCacheWarm": {
+        "ms": 2770,
+        "peakRssMb": 399,
+        "exit": 0
+      },
+      "scan": {
+        "ms": 2004,
+        "peakRssMb": 227,
+        "exit": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,1699 @@
+{
+ "overall": {
+  "windows": 75,
+  "levels": {
+   "LOW": 52,
+   "MEDIUM": 16,
+   "HIGH": 7
+  },
+  "scoreMin": 0,
+  "scoreMedian": 9,
+  "scoreP90": 49,
+  "scoreMax": 63,
+  "percentAtFullFactor": {
+   "blast radius": 0,
+   "dependency depth": 21,
+   "public interface changes": 0,
+   "security-sensitive code": 3,
+   "database schema": 0,
+   "dependency changes": 0,
+   "test coverage": 8,
+   "dependency uncertainty": 0
+  },
+  "percentAtZeroFactor": {
+   "blast radius": 44,
+   "dependency depth": 55,
+   "public interface changes": 92,
+   "security-sensitive code": 87,
+   "database schema": 100,
+   "dependency changes": 83,
+   "test coverage": 56,
+   "dependency uncertainty": 19
+  }
+ },
+ "byRepo": {
+  "express.git": {
+   "windows": 25,
+   "levels": {
+    "LOW": 23,
+    "MEDIUM": 2
+   },
+   "scoreMin": 0,
+   "scoreMedian": 3,
+   "scoreP90": 13,
+   "scoreMax": 43,
+   "percentAtFullFactor": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   },
+   "percentAtZeroFactor": {
+    "blast radius": 84,
+    "dependency depth": 92,
+    "public interface changes": 100,
+    "security-sensitive code": 92,
+    "database schema": 100,
+    "dependency changes": 48,
+    "test coverage": 100,
+    "dependency uncertainty": 20
+   }
+  },
+  "flask.git": {
+   "windows": 25,
+   "levels": {
+    "LOW": 15,
+    "HIGH": 5,
+    "MEDIUM": 5
+   },
+   "scoreMin": 0,
+   "scoreMedian": 21,
+   "scoreP90": 56,
+   "scoreMax": 63,
+   "percentAtFullFactor": {
+    "blast radius": 0,
+    "dependency depth": 8,
+    "public interface changes": 0,
+    "security-sensitive code": 8,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   },
+   "percentAtZeroFactor": {
+    "blast radius": 40,
+    "dependency depth": 52,
+    "public interface changes": 84,
+    "security-sensitive code": 68,
+    "database schema": 100,
+    "dependency changes": 100,
+    "test coverage": 44,
+    "dependency uncertainty": 32
+   }
+  },
+  "zod.git": {
+   "windows": 25,
+   "levels": {
+    "MEDIUM": 9,
+    "HIGH": 2,
+    "LOW": 14
+   },
+   "scoreMin": 0,
+   "scoreMedian": 18,
+   "scoreP90": 45,
+   "scoreMax": 60,
+   "percentAtFullFactor": {
+    "blast radius": 0,
+    "dependency depth": 56,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 24,
+    "dependency uncertainty": 0
+   },
+   "percentAtZeroFactor": {
+    "blast radius": 8,
+    "dependency depth": 20,
+    "public interface changes": 92,
+    "security-sensitive code": 100,
+    "database schema": 100,
+    "dependency changes": 100,
+    "test coverage": 24,
+    "dependency uncertainty": 4
+   }
+  }
+ },
+ "bySpan": {
+  "1": {
+   "windows": 60,
+   "levels": {
+    "LOW": 47,
+    "MEDIUM": 10,
+    "HIGH": 3
+   },
+   "scoreMin": 0,
+   "scoreMedian": 7,
+   "scoreP90": 46,
+   "scoreMax": 58,
+   "percentAtFullFactor": {
+    "blast radius": 0,
+    "dependency depth": 18,
+    "public interface changes": 0,
+    "security-sensitive code": 2,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 3,
+    "dependency uncertainty": 0
+   },
+   "percentAtZeroFactor": {
+    "blast radius": 48,
+    "dependency depth": 60,
+    "public interface changes": 93,
+    "security-sensitive code": 90,
+    "database schema": 100,
+    "dependency changes": 85,
+    "test coverage": 62,
+    "dependency uncertainty": 23
+   }
+  },
+  "5": {
+   "windows": 15,
+   "levels": {
+    "LOW": 5,
+    "MEDIUM": 6,
+    "HIGH": 4
+   },
+   "scoreMin": 1,
+   "scoreMedian": 39,
+   "scoreP90": 60,
+   "scoreMax": 63,
+   "percentAtFullFactor": {
+    "blast radius": 0,
+    "dependency depth": 33,
+    "public interface changes": 0,
+    "security-sensitive code": 7,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 27,
+    "dependency uncertainty": 0
+   },
+   "percentAtZeroFactor": {
+    "blast radius": 27,
+    "dependency depth": 33,
+    "public interface changes": 87,
+    "security-sensitive code": 73,
+    "database schema": 100,
+    "dependency changes": 73,
+    "test coverage": 33,
+    "dependency uncertainty": 0
+   }
+  }
+ },
+ "rows": [
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "43fca52d",
+   "score": 3,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 1,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0.1,
+    "test coverage": 0,
+    "dependency uncertainty": 0.2
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "6389ae5e",
+   "score": 4,
+   "level": "LOW",
+   "changedFiles": 5,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0.4
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "bcc0551c",
+   "score": 3,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 1,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0.1,
+    "test coverage": 0,
+    "dependency uncertainty": 0.2
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "1c6f1b0f",
+   "score": 1,
+   "level": "LOW",
+   "changedFiles": 9,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "0dee2c52",
+   "score": 0,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "a419aa73",
+   "score": 10,
+   "level": "LOW",
+   "changedFiles": 4,
+   "impacted": 9,
+   "breaking": 1,
+   "factors": {
+    "blast radius": 0.24,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0.1,
+    "test coverage": 0,
+    "dependency uncertainty": 0.3
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "6d2df035",
+   "score": 13,
+   "level": "LOW",
+   "changedFiles": 4,
+   "impacted": 9,
+   "breaking": 1,
+   "factors": {
+    "blast radius": 0.24,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0.4,
+    "test coverage": 0,
+    "dependency uncertainty": 0.3
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "cf6722bf",
+   "score": 0,
+   "level": "LOW",
+   "changedFiles": 2,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "8c2fcfcb",
+   "score": 0,
+   "level": "LOW",
+   "changedFiles": 2,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "9efc29e2",
+   "score": 1,
+   "level": "LOW",
+   "changedFiles": 2,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "2717ae3c",
+   "score": 2,
+   "level": "LOW",
+   "changedFiles": 2,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0.2
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "de777714",
+   "score": 3,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 1,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0.1,
+    "test coverage": 0,
+    "dependency uncertainty": 0.2
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "9169cbe1",
+   "score": 0,
+   "level": "LOW",
+   "changedFiles": 2,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "7ef98448",
+   "score": 3,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 1,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0.1,
+    "test coverage": 0,
+    "dependency uncertainty": 0.2
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "3b7e39fe",
+   "score": 3,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 1,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0.1,
+    "test coverage": 0,
+    "dependency uncertainty": 0.2
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "98bd4cd9",
+   "score": 3,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 1,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0.1,
+    "test coverage": 0,
+    "dependency uncertainty": 0.2
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "9a34acf0",
+   "score": 38,
+   "level": "MEDIUM",
+   "changedFiles": 2,
+   "impacted": 117,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.92,
+    "dependency depth": 0.6,
+    "public interface changes": 0,
+    "security-sensitive code": 0.5333333333333333,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "3ce6d0eb",
+   "score": 1,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "53d4a0d6",
+   "score": 0,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 1,
+   "head": "bed501c6",
+   "score": 3,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 1,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0.1,
+    "test coverage": 0,
+    "dependency uncertainty": 0.2
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 5,
+   "head": "43fca52d",
+   "score": 8,
+   "level": "LOW",
+   "changedFiles": 16,
+   "impacted": 0,
+   "breaking": 2,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0.2,
+    "test coverage": 0,
+    "dependency uncertainty": 0.6
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 5,
+   "head": "a419aa73",
+   "score": 1,
+   "level": "LOW",
+   "changedFiles": 5,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 5,
+   "head": "2717ae3c",
+   "score": 7,
+   "level": "LOW",
+   "changedFiles": 5,
+   "impacted": 0,
+   "breaking": 3,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0.3,
+    "test coverage": 0,
+    "dependency uncertainty": 0.4
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 5,
+   "head": "98bd4cd9",
+   "score": 43,
+   "level": "MEDIUM",
+   "changedFiles": 5,
+   "impacted": 117,
+   "breaking": 2,
+   "factors": {
+    "blast radius": 0.92,
+    "dependency depth": 0.6,
+    "public interface changes": 0,
+    "security-sensitive code": 0.5333333333333333,
+    "database schema": 0,
+    "dependency changes": 0.2,
+    "test coverage": 0,
+    "dependency uncertainty": 0.4
+   }
+  },
+  {
+   "repo": "express.git",
+   "span": 5,
+   "head": "4e65ec98",
+   "score": 7,
+   "level": "LOW",
+   "changedFiles": 6,
+   "impacted": 0,
+   "breaking": 1,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0.1,
+    "test coverage": 0,
+    "dependency uncertainty": 0.6
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "49943b5a",
+   "score": 6,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.26666666666666666,
+    "dependency uncertainty": 0.2
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "d04a0c15",
+   "score": 0,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "f2ef7a55",
+   "score": 53,
+   "level": "HIGH",
+   "changedFiles": 3,
+   "impacted": 381,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.96,
+    "dependency depth": 1,
+    "public interface changes": 0,
+    "security-sensitive code": 0.5333333333333333,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.6,
+    "dependency uncertainty": 0.2
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "d086db85",
+   "score": 48,
+   "level": "MEDIUM",
+   "changedFiles": 1,
+   "impacted": 360,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.96,
+    "dependency depth": 1,
+    "public interface changes": 0,
+    "security-sensitive code": 0.5333333333333333,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.3333333333333333,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "329c32b9",
+   "score": 46,
+   "level": "MEDIUM",
+   "changedFiles": 2,
+   "impacted": 360,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.96,
+    "dependency depth": 0.8,
+    "public interface changes": 0,
+    "security-sensitive code": 0.5333333333333333,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.3333333333333333,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "41cb747c",
+   "score": 0,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "728c5e44",
+   "score": 58,
+   "level": "HIGH",
+   "changedFiles": 12,
+   "impacted": 71,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.92,
+    "dependency depth": 0.6,
+    "public interface changes": 0,
+    "security-sensitive code": 1,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.5333333333333333,
+    "dependency uncertainty": 0.6
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "d73fa1cd",
+   "score": 0,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "d318b683",
+   "score": 0,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "2a8a38b0",
+   "score": 9,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 1,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.12,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.3333333333333333,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "d8eaaba8",
+   "score": 5,
+   "level": "LOW",
+   "changedFiles": 3,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.26666666666666666,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "3596b1ab",
+   "score": 0,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "05e9c6bd",
+   "score": 49,
+   "level": "MEDIUM",
+   "changedFiles": 4,
+   "impacted": 75,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.96,
+    "dependency depth": 0.6,
+    "public interface changes": 0,
+    "security-sensitive code": 0.5333333333333333,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.5333333333333333,
+    "dependency uncertainty": 0.3
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "514fc6b3",
+   "score": 0,
+   "level": "LOW",
+   "changedFiles": 5,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "8b4fd5d1",
+   "score": 4,
+   "level": "LOW",
+   "changedFiles": 2,
+   "impacted": 4,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.12,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "6a2f545b",
+   "score": 36,
+   "level": "MEDIUM",
+   "changedFiles": 16,
+   "impacted": 18,
+   "breaking": 1,
+   "factors": {
+    "blast radius": 0.36,
+    "dependency depth": 0.4,
+    "public interface changes": 0.32,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.6,
+    "dependency uncertainty": 0.6
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "36e4a824",
+   "score": 21,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 14,
+   "breaking": 1,
+   "factors": {
+    "blast radius": 0.28,
+    "dependency depth": 0.4,
+    "public interface changes": 0.32,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0.2
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "954f5684",
+   "score": 24,
+   "level": "LOW",
+   "changedFiles": 3,
+   "impacted": 14,
+   "breaking": 1,
+   "factors": {
+    "blast radius": 0.28,
+    "dependency depth": 0.4,
+    "public interface changes": 0.32,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0.5
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "9fcd34c9",
+   "score": 0,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 1,
+   "head": "7374c85d",
+   "score": 0,
+   "level": "LOW",
+   "changedFiles": 1,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 5,
+   "head": "49943b5a",
+   "score": 56,
+   "level": "HIGH",
+   "changedFiles": 6,
+   "impacted": 377,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.96,
+    "dependency depth": 0.8,
+    "public interface changes": 0,
+    "security-sensitive code": 0.5333333333333333,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.8666666666666667,
+    "dependency uncertainty": 0.3
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 5,
+   "head": "41cb747c",
+   "score": 63,
+   "level": "HIGH",
+   "changedFiles": 14,
+   "impacted": 72,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.92,
+    "dependency depth": 0.6,
+    "public interface changes": 0,
+    "security-sensitive code": 1,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.8666666666666667,
+    "dependency uncertainty": 0.6
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 5,
+   "head": "d8eaaba8",
+   "score": 52,
+   "level": "HIGH",
+   "changedFiles": 11,
+   "impacted": 76,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.92,
+    "dependency depth": 0.6,
+    "public interface changes": 0,
+    "security-sensitive code": 0.5333333333333333,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.8,
+    "dependency uncertainty": 0.3
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 5,
+   "head": "6a2f545b",
+   "score": 22,
+   "level": "LOW",
+   "changedFiles": 18,
+   "impacted": 5,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.2,
+    "dependency depth": 0.2,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.6,
+    "dependency uncertainty": 0.6
+   }
+  },
+  {
+   "repo": "flask.git",
+   "span": 5,
+   "head": "dcbede0c",
+   "score": 33,
+   "level": "MEDIUM",
+   "changedFiles": 12,
+   "impacted": 1,
+   "breaking": 6,
+   "factors": {
+    "blast radius": 0.12,
+    "dependency depth": 0,
+    "public interface changes": 0.8,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.26666666666666666,
+    "dependency uncertainty": 0.6
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "c2f77758",
+   "score": 45,
+   "level": "MEDIUM",
+   "changedFiles": 3,
+   "impacted": 2334,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.76,
+    "dependency depth": 1,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 1,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "d0e9ecbe",
+   "score": 54,
+   "level": "HIGH",
+   "changedFiles": 5,
+   "impacted": 2329,
+   "breaking": 1,
+   "factors": {
+    "blast radius": 0.76,
+    "dependency depth": 1,
+    "public interface changes": 0.6,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.6,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "d40c3299",
+   "score": 7,
+   "level": "LOW",
+   "changedFiles": 2,
+   "impacted": 12,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.08,
+    "dependency depth": 0.4,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "43f0ef43",
+   "score": 17,
+   "level": "LOW",
+   "changedFiles": 4,
+   "impacted": 2,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.04,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 1,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "5c2b41f2",
+   "score": 17,
+   "level": "LOW",
+   "changedFiles": 2,
+   "impacted": 72,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.24,
+    "dependency depth": 1,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "2a343ed2",
+   "score": 18,
+   "level": "LOW",
+   "changedFiles": 2,
+   "impacted": 100,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.24,
+    "dependency depth": 1,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.06666666666666667,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "41e286c2",
+   "score": 9,
+   "level": "LOW",
+   "changedFiles": 2,
+   "impacted": 13,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.08,
+    "dependency depth": 0.6,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "e32e0883",
+   "score": 13,
+   "level": "LOW",
+   "changedFiles": 2,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.8,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "90bf57b8",
+   "score": 35,
+   "level": "MEDIUM",
+   "changedFiles": 7,
+   "impacted": 919,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.6,
+    "dependency depth": 1,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.6,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "c5ce5f60",
+   "score": 16,
+   "level": "LOW",
+   "changedFiles": 3,
+   "impacted": 113,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.24,
+    "dependency depth": 0.4,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.3333333333333333,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "00f532f1",
+   "score": 3,
+   "level": "LOW",
+   "changedFiles": 2,
+   "impacted": 6,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.08,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "1e099241",
+   "score": 35,
+   "level": "MEDIUM",
+   "changedFiles": 3,
+   "impacted": 2310,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.76,
+    "dependency depth": 1,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.3333333333333333,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "fef16cba",
+   "score": 21,
+   "level": "LOW",
+   "changedFiles": 2,
+   "impacted": 49,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.24,
+    "dependency depth": 1,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.26666666666666666,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "4fb18a3e",
+   "score": 10,
+   "level": "LOW",
+   "changedFiles": 4,
+   "impacted": 4,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.08,
+    "dependency depth": 0.2,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.3333333333333333,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "b539e166",
+   "score": 16,
+   "level": "LOW",
+   "changedFiles": 2,
+   "impacted": 33,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.24,
+    "dependency depth": 0.8,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.06666666666666667,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "19c40d20",
+   "score": 39,
+   "level": "MEDIUM",
+   "changedFiles": 5,
+   "impacted": 886,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.6,
+    "dependency depth": 1,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.8666666666666667,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "6fd04774",
+   "score": 7,
+   "level": "LOW",
+   "changedFiles": 3,
+   "impacted": 1,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.04,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.3333333333333333,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "2ec830fd",
+   "score": 15,
+   "level": "LOW",
+   "changedFiles": 3,
+   "impacted": 67,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.24,
+    "dependency depth": 0.8,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "a6b6263a",
+   "score": 0,
+   "level": "LOW",
+   "changedFiles": 2,
+   "impacted": 0,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0,
+    "dependency depth": 0,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0,
+    "dependency uncertainty": 0
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 1,
+   "head": "ab1e132c",
+   "score": 35,
+   "level": "MEDIUM",
+   "changedFiles": 2,
+   "impacted": 2318,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.76,
+    "dependency depth": 1,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.3333333333333333,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 5,
+   "head": "c2f77758",
+   "score": 60,
+   "level": "HIGH",
+   "changedFiles": 11,
+   "impacted": 2314,
+   "breaking": 1,
+   "factors": {
+    "blast radius": 0.76,
+    "dependency depth": 1,
+    "public interface changes": 0.6,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 1,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 5,
+   "head": "2a343ed2",
+   "score": 41,
+   "level": "MEDIUM",
+   "changedFiles": 12,
+   "impacted": 942,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.6,
+    "dependency depth": 1,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 1,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 5,
+   "head": "00f532f1",
+   "score": 39,
+   "level": "MEDIUM",
+   "changedFiles": 9,
+   "impacted": 2299,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.76,
+    "dependency depth": 1,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 0.6,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 5,
+   "head": "19c40d20",
+   "score": 45,
+   "level": "MEDIUM",
+   "changedFiles": 13,
+   "impacted": 2308,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.76,
+    "dependency depth": 1,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 1,
+    "dependency uncertainty": 0.1
+   }
+  },
+  {
+   "repo": "zod.git",
+   "span": 5,
+   "head": "cc96d77a",
+   "score": 33,
+   "level": "MEDIUM",
+   "changedFiles": 12,
+   "impacted": 133,
+   "breaking": 0,
+   "factors": {
+    "blast radius": 0.28,
+    "dependency depth": 1,
+    "public interface changes": 0,
+    "security-sensitive code": 0,
+    "database schema": 0,
+    "dependency changes": 0,
+    "test coverage": 1,
+    "dependency uncertainty": 0.1
+   }
+  }
+ ]
+}
