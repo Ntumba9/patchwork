@@ -22,12 +22,12 @@ Does not exist yet:
 - Temp directories in tests and benchmarks clean themselves up; the CLI itself creates none.
 
 - Only TypeScript, JavaScript and Python are parsed. Other file types are listed as not analysable.
-- TypeScript and JavaScript parsing runs in-process on the calling thread. A single very large or pathological file cannot be interrupted mid-parse, so the file size limit (1 MB by default) is the guard. Parallel and time-limited parsing is planned for phase 8.
+- TypeScript and JavaScript parsing runs in-process on the calling thread. A single very large or pathological file cannot be interrupted mid-parse, so the file size limit (1 MB by default) is the guard. Parallel and time-limited parsing is not implemented.
 - Renames are only recognised at file level, using git's rename detection. A function that is renamed inside a file appears as one deleted and one added symbol.
 - Symbols are keyed by qualified name within a file. Repeated names (conditional redefinitions in Python) are keyed by occurrence order.
 - Trailing commas and redundant parentheses count as modifications. Over-reporting is deliberate.
 - Python helper requires `python3` 3.9 or newer on the machine running the analysis.
-- Several limits will be measured, not assumed, in phase 8 (see BENCHMARKS when it exists).
+- The limits that have been measured, rather than assumed, are in docs/BENCHMARKS.md.
 
 ## Resolution and graph (Phase 2)
 
@@ -53,11 +53,11 @@ Does not exist yet:
 - Database schema files are listed as changed and not analysed. Dependency changes are read from `package.json` and `requirements*.txt` only. Lockfiles and other manifests are not compared.
 - Moved or renamed symbols appear as a delete plus an add.
 - Depth counts graph hops. A file that imports a symbol and a function that uses it are both one hop from the symbol.
-- Impact is computed on two full graphs per run, with the facts cache avoiding re-parsing. Large histories will want the base graph cached (phase 8).
+- Impact is computed on two full graphs per run, with the facts cache avoiding re-parsing. Caching the base graph across runs is not implemented.
 
 ## Test discovery and selection (Phase 4)
 
-- No test is ever run, so selection is a static claim. It is measured against real test results in phase 8.
+- No test is ever run, so selection is a static claim. It is validated against real test outcomes on a synthetic corpus by mutation testing (docs/MUTATION-TESTING.md); real project history is not measured.
 - JavaScript and TypeScript tests are selected by file, not by test, because callbacks are not graph nodes. Every test in a selected file is listed.
 - Tests discovered only by call shape: a file with a custom wrapper around `it` is missed, and a non-test helper that happens to take a string and a callback under a test-like path could be counted.
 - Python test classes are recognised by the `Test` prefix or a unittest import, not by inspecting base classes.
@@ -78,7 +78,7 @@ Does not exist yet:
 - A renamed symbol is recognised only when its normalised body hash is identical. A rename with an edit appears as a removal and an addition.
 - Dependency bumps are judged by the first number in the version range. Ranges, tags and git URLs are not understood. Only `package.json` and `requirements*.txt` are read.
 - Interface changes in methods, call signatures or inherited members are not compared member by member. A change that only adds members is treated as compatible, and one that changes a method is not reported.
-- The risk weights, the thresholds and the sensitive path list are heuristics. No outcome data supports them yet. In both real windows tried the blast radius and depth factors saturated at their caps, so on large changes the score cannot separate them. Phase 8 must check this.
+- The risk weights, the thresholds and the sensitive path list are heuristics. No outcome data supports them yet. The blast radius factor was rescaled after saturation was measured over 75 real history windows (docs/BENCHMARKS.md); the dependency depth factor still saturates in a fifth of those windows, and the score is an explained ordering, not a failure probability.
 - Severity escalation by dependants only sees dependants inside the repository.
 
 ## GitHub integration

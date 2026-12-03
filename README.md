@@ -71,3 +71,7 @@ patchwork serve <repo> --history .patchwork/history.json
 ```
 
 Opens a local page with the repository overview, analysis history, changed and impacted components, test recommendations, breaking findings, risk factors with their arithmetic, analysis completeness, and links from every finding to its source line. API: docs/API.md.
+
+## License
+
+MIT (see [LICENSE](LICENSE)).

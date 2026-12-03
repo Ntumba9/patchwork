@@ -21,7 +21,8 @@ At the start of the round (post-reconstruction baseline):
 
 - Snapshot analysis straight from the Git object database (`packages/engine/src/analyze.ts`, `git.ts`).
 - TypeScript/JavaScript and Python parsing with symbols, imports, exports and line spans
-  (`packages/engine/src/adapters/`, `parse.py` helper invoked from `parse.ts`).
+  (`packages/engine/src/adapters/`, the `packages/engine/python/ast_helper.py` helper invoked
+  through `adapters/python.ts`).
 - Symbol-level diff between revisions (`diff.ts`).
 - Import resolution and dependency graph with per-edge confidence, rule name and evidence
   (`resolve-ts.ts`, `resolve-py.ts`, `build-graph.ts`, `graph.ts`).
@@ -142,10 +143,12 @@ At the start of the round (post-reconstruction baseline):
 
 - `.github/workflows/ci.yml`: install, verify (toolchain, build, typecheck, tests), lint, security audit
   of production dependencies, package validation (`npm pack --dry-run` both packages), benchmark smoke
-  (generated 50 modules, 1 repetition). Authored and every step verified locally; never run on GitHub
-  because the repository has not been pushed.
+  (generated 50 modules, 1 repetition). Authored and every step verified locally; the file itself was
+  missing from the pushed repository and was restored in the pre-launch audit. It has never run on
+  GitHub Actions.
 - eslint set up (flat config, recommended rules); 6 real findings fixed; `npm run lint` is clean.
-- MIT LICENSE added (Copyright (c) 2026 Ntumba Kalongo), consistent with the root package.json.
+- MIT LICENSE added (Copyright (c) 2026 Ntumba Kalongo), consistent with the root package.json. The
+  LICENSE file was missing from the pushed repository and was restored in the pre-launch audit.
 - README status replaced with: "Local alpha: core analysis implemented; GitHub App integration and
   production deployment pending." plus an explicit statement that the GitHub App was tested against
   simulated payloads only and nothing is production-ready.
@@ -274,8 +277,9 @@ At the start of the round (post-reconstruction baseline):
    reasons) is rendered; verified with a headless-browser screenshot and DOM inspection against a live
    server.
 9. **Automated CI validation. PARTIALLY COMPLETE.** `.github/workflows/ci.yml` plus eslint; every step
-   (verify, lint, audit, pack validation, benchmark smoke) executed locally and passing; the workflow has
-   never run on GitHub Actions because the repository has not been pushed.
+   (verify, lint, audit, pack validation, benchmark smoke) executed locally and passing; the workflow
+   file was missing from the pushed repository (restored in the pre-launch audit) and has never run on
+   GitHub Actions.
 10. **Accurate documentation and release status. COMPLETE.** README carries the local-alpha status line
     and the simulated-payloads-only statement; docs/LIMITATIONS.md, docs/BENCHMARKS.md,
     docs/MUTATION-TESTING.md, docs/GITHUB-APP.md, docs/RECONSTRUCTION.md and docs/DEPLOYMENT.md state what

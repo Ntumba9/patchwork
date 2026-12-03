@@ -354,25 +354,35 @@ export async function resolveTypesIsolated(files: TypeFile[], configs: ReadonlyM
   try {
     worker.ref();
     return await new Promise<TypeResolution>((resolve) => {
+      // Every listener this call adds is removed before it settles, so a pooled worker does not
+      // accumulate stale listeners across analyses (a long-lived server would otherwise grow them
+      // without bound and trip MaxListenersExceededWarning).
       const timer = setTimeout(() => {
         drop();
         void worker.terminate();
-        resolve(NO_RESOLUTION(`type resolution exceeded the time limit of ${timeoutMs} ms and was stopped`, files.length));
+        finish(NO_RESOLUTION(`type resolution exceeded the time limit of ${timeoutMs} ms and was stopped`, files.length));
       }, timeoutMs);
-      worker.once("message", (r: TypeResolution) => {
+      const finish = (r: TypeResolution) => {
         clearTimeout(timer);
+        worker.removeListener("message", onMessage);
+        worker.removeListener("error", onError);
+        worker.removeListener("exit", onExit);
         resolve(r);
-      });
-      worker.once("error", (e) => {
-        clearTimeout(timer);
+      };
+      const onMessage = (r: TypeResolution) => {
+        finish(r);
+      };
+      const onError = (e: Error) => {
         drop();
-        resolve(NO_RESOLUTION(`type resolution failed in isolation: ${e.message}`, files.length));
-      });
-      worker.once("exit", (code) => {
-        clearTimeout(timer);
+        finish(NO_RESOLUTION(`type resolution failed in isolation: ${e.message}`, files.length));
+      };
+      const onExit = (code: number) => {
         drop();
-        if (code !== 0) resolve(NO_RESOLUTION(`type resolution worker exited with code ${code}`, files.length));
-      });
+        if (code !== 0) finish(NO_RESOLUTION(`type resolution worker exited with code ${code}`, files.length));
+      };
+      worker.once("message", onMessage);
+      worker.once("error", onError);
+      worker.once("exit", onExit);
       worker.postMessage({ files, configs: [...configs], limits });
     });
   } finally {

@@ -6,7 +6,7 @@ PATCHWORK reads untrusted repositories: the code it analyses, the git data aroun
 
 - The machine running the analysis, and any secrets in its environment.
 - Other repositories on the same machine.
-- The webhook secret and, later, GitHub credentials.
+- The webhook secret and the GitHub App credentials.
 - The accuracy of the output. A wrong "safe" is a security-relevant failure for a test selection tool.
 
 ## Trust boundaries
@@ -39,6 +39,6 @@ PATCHWORK reads untrusted repositories: the code it analyses, the git data aroun
 - The local server has no authentication and no TLS. Anyone who can reach the port can read any file of the served repository at any commit. Keep it on loopback.
 - No global time or memory limit on one analysis. A hostile repository of many large files could hold the process for a long time. A hosted service must run analyses in a resource-limited sandbox. That sandbox is not built.
 - The Python helper runs with the same privileges as the engine. It does not execute analysed code, but a vulnerability in Python's own `ast` parser would be in scope for this process.
-- The GitHub App, token handling and comment posting do not exist, so they are not modelled here.
+- The GitHub App client, token handling and comment posting are built but tested against simulated traffic only. Live delivery, token exchange and permission behaviour against github.com are unverified, so their real-world failure modes are not modelled here; docs/GITHUB-APP.md lists the exact unverified steps.
 - Symbolic links are skipped, not followed. Submodules are not analysed.
 - Dependency confusion and supply chain risks of PATCHWORK's own dependencies are not audited beyond keeping the dependency list small (TypeScript, vitest, Node built-ins).

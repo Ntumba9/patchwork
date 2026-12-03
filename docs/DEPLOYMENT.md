@@ -9,7 +9,7 @@ This page says what can be run today and what cannot. Nothing here has been depl
 | CLI (`scan`, `diff`, `graph`, `deps`, `impact`, `tests`, `select`, `assess`, `pr-comment`) | works, tested, runs on a developer machine or a CI runner |
 | Local interface (`serve`) | works, tested, single user, no authentication, GET only |
 | SQLite cache (`--cache file.db`) | works, local file |
-| GitHub App and webhook server | not built. Only the offline payload layer exists (`pr-comment`) |
+| GitHub App and webhook server (`github-serve`) | built and tested locally against simulated payloads only; never verified against github.com, so treat it as not deployable until docs/GITHUB-APP.md's live checks pass |
 | Postgres backed multi-user server | not built. Schema is designed in docs/DATABASE.md and is untested against a live database |
 | Container images, Compose files | not provided. The development sandbox has no container runtime, so any such file would be unverified |
 
