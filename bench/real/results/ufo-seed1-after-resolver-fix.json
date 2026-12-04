@@ -1,0 +1,343 @@
+{
+ "summary": {
+  "repo": "ufo",
+  "commit": "f06c800d0c59f2a4a1b9ba65eb6cb61a84419be6",
+  "seed": 1,
+  "mutants": 12,
+  "killedByFullSuite": 10,
+  "survived": 2,
+  "errors": 0,
+  "fileLevel": {
+   "mutantsWithMissedFile": 2,
+   "totalTestsRunMedian": 2
+  },
+  "fineTests": {
+   "mutantsWithMissedFailingTest": 10,
+   "selectedTestsMedian": 2
+  }
+ },
+ "results": [
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 4,
+    "selectedTests": 5,
+    "missedFiles": [],
+    "missedFailingTests": 26
+   },
+   "line": 157,
+   "mutation": "bump number",
+   "before": "return (hasTrailingSlash(input) ? input.slice(0, -1) : input) || \"/\";",
+   "after": "return (hasTrailingSlash(input) ? input.slice(1, -1) : input) || \"/\";",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "test/base.test.ts",
+    "test/is-same.test.ts",
+    "test/normalize.test.ts",
+    "test/trailing-slash.test.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 4,
+    "selectedTests": 5,
+    "missedFiles": [],
+    "missedFailingTests": 26
+   },
+   "failingTests": 26
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 3,
+    "selectedTests": 6,
+    "missedFiles": [
+     "test/encoding.test.ts",
+     "test/url.test.ts"
+    ],
+    "missedFailingTests": 50
+   },
+   "line": 61,
+   "mutation": "flip ===",
+   "before": "encode(typeof input === \"string\" ? input : JSON.stringify(input))",
+   "after": "encode(typeof input !== \"string\" ? input : JSON.stringify(input))",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "test/encoding.test.ts",
+    "test/normalize.test.ts",
+    "test/query.test.ts",
+    "test/resolve.test.ts",
+    "test/url.test.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 3,
+    "selectedTests": 6,
+    "missedFiles": [
+     "test/encoding.test.ts",
+     "test/url.test.ts"
+    ],
+    "missedFailingTests": 50
+   },
+   "failingTests": 50
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 3,
+    "selectedTests": 6,
+    "missedFiles": [
+     "test/url.test.ts"
+    ],
+    "missedFailingTests": 40
+   },
+   "line": 134,
+   "mutation": "flip !==",
+   "before": ".filter((k) => query[k] !== undefined)",
+   "after": ".filter((k) => query[k] === undefined)",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "test/normalize.test.ts",
+    "test/query.test.ts",
+    "test/resolve.test.ts",
+    "test/url.test.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 3,
+    "selectedTests": 6,
+    "missedFiles": [
+     "test/url.test.ts"
+    ],
+    "missedFailingTests": 40
+   },
+   "failingTests": 40
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 1,
+    "selectedTests": 1,
+    "missedFiles": [],
+    "missedFailingTests": 0
+   },
+   "line": 737,
+   "mutation": "or->and",
+   "before": "if (!hash || hash === \"#\") {",
+   "after": "if (!hash && hash === \"#\") {",
+   "killedByFullSuite": false,
+   "failedFiles": [],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 1,
+    "selectedTests": 1,
+    "missedFiles": [],
+    "missedFailingTests": 0
+   },
+   "failingTests": 0
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 1,
+    "selectedTests": 1,
+    "missedFiles": [],
+    "missedFailingTests": 5
+   },
+   "line": 676,
+   "mutation": "flip ===",
+   "before": "return decode(withoutTrailingSlash(p1)) === decode(withoutTrailingSlash(p2));",
+   "after": "return decode(withoutTrailingSlash(p1)) !== decode(withoutTrailingSlash(p2));",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "test/is-same.test.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 1,
+    "selectedTests": 1,
+    "missedFiles": [],
+    "missedFailingTests": 5
+   },
+   "failingTests": 5
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 2,
+    "selectedTests": 2,
+    "missedFiles": [],
+    "missedFailingTests": 20
+   },
+   "line": 62,
+   "mutation": "bump number",
+   "before": "let f = 128;",
+   "after": "let f = 129;",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "test/normalize.test.ts",
+    "test/punycode.test.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 2,
+    "selectedTests": 2,
+    "missedFiles": [],
+    "missedFailingTests": 20
+   },
+   "failingTests": 20
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 1,
+    "selectedTests": 1,
+    "missedFiles": [],
+    "missedFailingTests": 0
+   },
+   "line": 107,
+   "mutation": "and->or",
+   "before": "return !!protocol && PROTOCOL_SCRIPT_RE.test(protocol);",
+   "after": "return !!protocol || PROTOCOL_SCRIPT_RE.test(protocol);",
+   "killedByFullSuite": false,
+   "failedFiles": [],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 1,
+    "selectedTests": 1,
+    "missedFiles": [],
+    "missedFailingTests": 0
+   },
+   "failingTests": 0
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 1,
+    "selectedTests": 1,
+    "missedFiles": [],
+    "missedFailingTests": 1
+   },
+   "line": 291,
+   "mutation": "or->and",
+   "before": "if (isEmptyURL(base) || hasProtocol(input)) {",
+   "after": "if (isEmptyURL(base) && hasProtocol(input)) {",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "test/base.test.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 1,
+    "selectedTests": 1,
+    "missedFiles": [],
+    "missedFailingTests": 1
+   },
+   "failingTests": 1
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 2,
+    "selectedTests": 2,
+    "missedFiles": [],
+    "missedFailingTests": 20
+   },
+   "line": 83,
+   "mutation": "bump number",
+   "before": "const s = o <= l ? 1 : o >= l + 26 ? 26 : o - l;",
+   "after": "const s = o <= l ? 2 : o >= l + 26 ? 26 : o - l;",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "test/normalize.test.ts",
+    "test/punycode.test.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 2,
+    "selectedTests": 2,
+    "missedFiles": [],
+    "missedFailingTests": 20
+   },
+   "failingTests": 20
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 1,
+    "selectedTests": 1,
+    "missedFiles": [],
+    "missedFailingTests": 5
+   },
+   "line": 774,
+   "mutation": "or->and",
+   "before": "return (parsed.pathname || \"/\") + parsed.search + parsed.hash;",
+   "after": "return (parsed.pathname && \"/\") + parsed.search + parsed.hash;",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "test/utilities.test.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 1,
+    "selectedTests": 1,
+    "missedFiles": [],
+    "missedFailingTests": 5
+   },
+   "failingTests": 5
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 2,
+    "selectedTests": 2,
+    "missedFiles": [],
+    "missedFailingTests": 20
+   },
+   "line": 91,
+   "mutation": "bump number",
+   "before": "(t.push(r(c(n, 0))), (l = u(i, a, p == h)), (i = 0), ++p);",
+   "after": "(t.push(r(c(n, 1))), (l = u(i, a, p == h)), (i = 0), ++p);",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "test/normalize.test.ts",
+    "test/punycode.test.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 2,
+    "selectedTests": 2,
+    "missedFiles": [],
+    "missedFailingTests": 20
+   },
+   "failingTests": 20
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 5,
+    "selectedTests": 12,
+    "missedFiles": [],
+    "missedFailingTests": 93
+   },
+   "line": 58,
+   "mutation": "< to >=",
+   "before": "if (s.length < 2) {",
+   "after": "if (s.length >= 2) {",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "test/normalize.test.ts",
+    "test/query.test.ts",
+    "test/resolve.test.ts",
+    "test/url.test.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 5,
+    "selectedTests": 12,
+    "missedFiles": [],
+    "missedFailingTests": 93
+   },
+   "failingTests": 96
+  }
+ ]
+}

@@ -33,6 +33,10 @@ test.describe("pw", () => { test("p1", async () => {}); });
       "test:p1:6:",
     ]);
   });
+  it("finds tests whose title is computed, such as test(t.input.toString(), ...) in a loop (real-repo regression)", () => {
+    const t = calls(`for (const c of cases) {\n  test(c.input.toString(), () => {});\n  it(format(c), () => {});\n  it(names[0], async () => {});\n}\n`);
+    expect(t.map((x) => `${x.kind}:${x.name}`)).toEqual(["test:<dynamic>", "test:<dynamic>", "test:<dynamic>"]);
+  });
   it("ignores helpers named test that take no callback", () => {
     expect(calls(`function check() { return test("x"); }\nconst r = it;\n`)).toEqual([]);
   });
@@ -186,6 +190,41 @@ describe("test selection", () => {
     const head = fx.commit("head", { ...files, "t/conftest.py": files["t/conftest.py"].replace("return 1", "return 2") });
     const r = await selectTests(new GitRepo(fx.dir), base, head, { fineFixtures: true });
     expect(r.selected.find((s) => s.path === "t/test_a.py")).toMatchObject({ allTests: true });
+  });
+
+  it("links tests that import a source directory when the tsconfig leaves moduleResolution unset (real-repo regression)", async () => {
+    // Shape found in unjs/ufo: tsconfig has module ESNext only, so TypeScript falls back to classic resolution, which
+    // cannot resolve "../src" to src/index.ts. Before the fallback, no test was linked to any code.
+    const fx = new FixtureRepo();
+    fxs.push(fx);
+    const files = {
+      "tsconfig.json": JSON.stringify({ compilerOptions: { target: "ESNext", module: "ESNext" }, include: ["src"] }),
+      "src/index.ts": 'export * from "./util";\n',
+      "src/util.ts": "export function dbl(n: number) { return n * 2; }\n",
+      "test/util.test.ts": 'import { it, expect } from "vitest";\nimport { dbl } from "../src";\nit("dbl", () => { expect(dbl(2)).toBe(4); });\n',
+    };
+    const base = fx.commit("base", files);
+    const head = fx.commit("head", { ...files, "src/util.ts": files["src/util.ts"].replace("n * 2", "n * 3") });
+    const r = await selectTests(new GitRepo(fx.dir), base, head);
+    expect(r.selected.map((x) => x.path)).toEqual(["test/util.test.ts"]);
+  });
+
+  it("selects tests that use a class when a changed helper reaches one of its getters (real-repo regression)", async () => {
+    const fx = new FixtureRepo();
+    fxs.push(fx);
+    const files = {
+      "src/q.ts": "export function str(o: Record<string, string>) { return Object.keys(o).join(\"&\"); }\n",
+      "src/url.ts": 'import { str } from "./q";\nexport class U {\n  q: Record<string, string> = {};\n  get search() { return str(this.q); }\n}\n',
+      "src/index.ts": 'export * from "./q";\nexport * from "./url";\n',
+      "test/u.test.ts": 'import { it, expect } from "vitest";\nimport { U } from "../src/url";\nit("u", () => { const u = new U(); expect(u.search).toBe(""); });\n',
+      "test/z.test.ts": 'import { it, expect } from "vitest";\nit("z", () => { expect(1).toBe(1); });\n',
+    };
+    const base = fx.commit("base", files);
+    const head = fx.commit("head", { ...files, "src/q.ts": files["src/q.ts"].replace('"&"', '","') });
+    const r = await selectTests(new GitRepo(fx.dir), base, head);
+    const paths = r.selected.map((x) => x.path);
+    expect(paths).toContain("test/u.test.ts");
+    expect(paths).not.toContain("test/z.test.ts");
   });
 
   describe("per-test selection for JS and TS (opt-in)", () => {

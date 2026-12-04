@@ -39,12 +39,35 @@ Cost of the fix: on commits that change only module-level code, more tests are s
 
 Only one project and one author's commit history have been evaluated so far. TypeScript projects, monorepos, path aliases and a second Python project are not yet covered. Results from click do not generalise.
 
+## Method (TypeScript, vitest projects): real-code mutation
+
+`bench/real/mutate_ts.mjs <repo> <out.json> --seed N --count K` applies seeded line-level mutations (flip `===`/`!==`, `&&`/`||`, `<`/`>`, bump a number) to real source files, commits each mutant on top of the pinned commit, runs the project's own vitest suite, and compares the failing test files with `patchwork select` (file level, and with `--fine-tests`). Ground truth here is a **failure** truth: a test file is affected when it fails on the mutant. Mutants the full suite does not detect are counted as `survived` and excluded from the comparison. The repository is reset after each mutant. Mutations are synthetic, the code and tests are real.
+
+Limits: mutants are single-line operator edits, not realistic patches; only one project (unjs/ufo v1.6.4, 14 test files once the discovery fix is applied, small) has been run; ufo generates most of its test cases in loops, so PATCHWORK sees 37 test titles where vitest runs 489. The per-test comparison is therefore not meaningful for ufo (titles are computed), so the `--fine-tests` column in the raw results must not be read as accuracy. Only the file-level comparison is reported.
+
+| Run | Mutants | Killed by full suite | Killed mutants with a failing test file not selected |
+| --- | --- | --- | --- |
+| before any fix, first 6 of seed 1 (`ufo-seed1-first6-before-fixes.json`) | 6 | 5 | 5 (selected 0 or 1 files) |
+| after the import-resolution fix only (`ufo-seed1-after-resolver-fix.json`) | 12 | 10 | 2 |
+| after all fixes below, seed 1 (`ufo-seed1.json`) | 12 | 10 | 0 |
+| after all fixes, seed 2, mutants not used to derive any fix (`ufo-seed2.json`) | 12 | 9 | 0 |
+
+Three defects were found and fixed this way, each with a regression test:
+
+1. **Directory imports were unresolved.** ufo's tsconfig sets `module: ESNext` without `moduleResolution`, so TypeScript falls back to classic resolution and cannot resolve `"../src"` to `src/index.ts`. Every test file imported `"../src"`, so no test was linked to any code and PATCHWORK selected zero tests while still recommending a targeted run. Now a relative import that TypeScript cannot resolve is retried with extension and directory-index lookup (INFERRED, rule `relative-extension-or-index-fallback`).
+2. **Tests with computed titles were not discovered.** `test(t.input.toString(), ...)` inside a loop was not recognised as a test call, so `test/encoding.test.ts` was not a test file at all and could never be selected. Any non-spread title is now accepted when the call has a callback.
+3. **Class members were not followed to tests.** A change reached `$URL.get search` and the only test using `new $URL(...)` was not selected. Tests that use the class are now selected by file (INFERRED) when a changed or affected member is not reached by any test.
+
+What this does not show: that PATCHWORK is safe on other projects. After three fixes the suite found nothing more on 21 killed mutants of one small project. Selection also became broader: median 6 test files per mutant, from 1 to 2 before fixes. Seed 2 was run after the fixes and is the only unbiased sample; 9 mutants is too few for a rate.
+
 ## Rerunning
 
 ```
 npm ci && npm run build
 python3 -m venv ~/venv && ~/venv/bin/pip install 'pytest==7.4.4' coverage
 git clone https://github.com/pallets/click ~/corp/click
+git clone https://github.com/unjs/ufo ~/corp/ufo && git -C ~/corp/ufo checkout f06c800d0c59f2a4a1b9ba65eb6cb61a84419be6 && (cd ~/corp/ufo && npm i --ignore-scripts)
+node bench/real/mutate_ts.mjs ~/corp/ufo /tmp/ufo.json --seed 2 --count 12
 python3 bench/real/eval_python.py bench/real/cases.json /tmp/out.json
 ```
 

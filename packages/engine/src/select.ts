@@ -368,6 +368,41 @@ export function selectFromRun(run: ImpactRun, maxDepth = 10, opts: { fineFixture
     uncovered.push({ role: "direct-dependant", path: i.path, symbol: i.symbol, detail: `${i.symbol} depends on a changed component (${i.because})` });
   }
 
+  // 5c. A changed member of a class (getter, method) that no test reaches directly. Instance use of members is
+  // not followed edge by edge, but a test that references the class itself can reach them. Select those tests as
+  // INFERRED. Found on unjs/ufo: a change in a stringify helper reached `$URL.get search`, tests used `new $URL(...)`
+  // and none was selected.
+  // Candidates: class members affected at any depth that no test reaches through the graph.
+  const memberCandidates = new Map<string, { path: string; symbol: string }>();
+  for (const i of report.impacts) {
+    if (!i.symbol || !i.symbol.includes(".") || testPaths.has(i.path) || supportSet.has(i.path)) continue;
+    if (reaches(headGraph, i.node)) continue;
+    memberCandidates.set(i.node, { path: i.path, symbol: i.symbol });
+  }
+  for (const u of uncovered) if (u.role === "direct-dependant" && u.symbol?.includes(".")) memberCandidates.set(`${u.path}#${u.symbol}`, { path: u.path, symbol: u.symbol });
+  for (const u of memberCandidates.values()) {
+    const cls = u.symbol.split(".")[0]!;
+    const node = `sym:${u.path}#${cls}`;
+    const graph = headGraph.nodes.has(node) ? headGraph : baseGraph;
+    if (!graph.nodes.has(node)) continue;
+    const hits = graph.traverse([node], { direction: "in", maxDepth, edgeFilter: dependantEdgeFilter(graph, true) });
+    let found = 0;
+    for (const [id, hit] of hits) {
+      const p = pathOfNode(id);
+      const t = testsByPath.get(p);
+      if (!t) continue;
+      const edges = graph.explain(hits, id);
+      const chain: ImpactStep[] = [...edges].reverse().map((e) => ({ from: e.from, to: e.to, kind: e.kind, rule: e.rule, confidence: e.confidence, evidence: e.evidence.map((x) => ({ path: x.path, line: x.line })) }));
+      add({ path: p, reason: "by-file", depth: hit.depth, allTests: true, tests: allNames(t), because: `${u.symbol} depends on changed code and no test reaches the member directly; this test uses class ${cls}`, confidence: "INFERRED", chain });
+      found++;
+    }
+    if (found > 0) {
+      notes.push(`${u.symbol} (${u.path}) depends on changed code and is not reached directly; ${found} test file(s) that use class ${cls} are selected by file (inferred)`);
+      const k = uncovered.findIndex((x) => x.role === "direct-dependant" && x.path === u.path && x.symbol === u.symbol);
+      if (k >= 0) uncovered.splice(k, 1);
+    }
+  }
+
   const additionalTesting = uncovered.map((u) =>
     u.role === "changed" ? `Add or run a test that exercises ${u.symbol ?? u.path} (${u.path}); no existing test reaches it.` : `Add or run a test that exercises ${u.symbol} (${u.path}), which depends on changed code and is not reached by any test.`,
   );

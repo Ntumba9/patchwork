@@ -115,6 +115,11 @@ export class TsResolver {
     if (relative) {
       const exact = joinPath(dirname(fromPath), specifier);
       if (this.files.has(exact)) return { kind: "file", path: exact, rule: "exact-relative-path", confidence: "CONFIRMED" };
+      // A tsconfig without a moduleResolution setting falls back to the classic algorithm, which does not resolve
+      // directory imports ("../src" to src/index.ts). Bundlers and test runners do, so such imports are the norm in
+      // real projects. Found on unjs/ufo, where every test imports "../src" and none was linked to the code.
+      const loose = this.tryFile(exact);
+      if (loose) return { kind: "file", path: loose, rule: "relative-extension-or-index-fallback", confidence: "INFERRED" };
       return { kind: "unresolved", reason: "relative import target not found" };
     }
     if (specifier.startsWith("/")) return { kind: "unresolved", reason: "absolute path import" };

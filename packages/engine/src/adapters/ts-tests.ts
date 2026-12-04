@@ -84,7 +84,7 @@ export function collectTestCalls(sf: ts.SourceFile): TestCallFact[] {
         const hasFn = node.arguments.some((a) => ts.isArrowFunction(a) || ts.isFunctionExpression(a));
         const name = literalName(nameArg);
         const declaration = callee.skipped && node.arguments.length >= 1;
-        if (nameArg && (hasFn || declaration) && (name !== undefined || ts.isIdentifier(nameArg) || ts.isTemplateExpression(nameArg) || ts.isBinaryExpression(nameArg) || callee.each)) {
+        if (nameArg && (hasFn || declaration) && (name !== undefined || callee.each || (hasFn && !ts.isSpreadElement(nameArg) && !ts.isArrowFunction(nameArg) && !ts.isFunctionExpression(nameArg)))) {
           const fact: TestCallFact = {
             name: name ?? "<dynamic>",
             kind: callee.kind,

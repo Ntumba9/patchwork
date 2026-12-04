@@ -1,0 +1,220 @@
+{
+ "summary": {
+  "repo": "ufo",
+  "commit": "f06c800d0c59f2a4a1b9ba65eb6cb61a84419be6",
+  "seed": 1,
+  "mutants": 6,
+  "killedByFullSuite": 5,
+  "survived": 1,
+  "errors": 0,
+  "fileLevel": {
+   "mutantsWithMissedFile": 5,
+   "totalTestsRunMedian": 0
+  },
+  "fineTests": {
+   "mutantsWithMissedFailingTest": 5,
+   "selectedTestsMedian": 0
+  }
+ },
+ "results": [
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 0,
+    "selectedTests": 0,
+    "missedFiles": [
+     "test/base.test.ts",
+     "test/is-same.test.ts",
+     "test/normalize.test.ts",
+     "test/trailing-slash.test.ts"
+    ],
+    "missedFailingTests": 26
+   },
+   "line": 157,
+   "mutation": "bump number",
+   "before": "return (hasTrailingSlash(input) ? input.slice(0, -1) : input) || \"/\";",
+   "after": "return (hasTrailingSlash(input) ? input.slice(1, -1) : input) || \"/\";",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "test/base.test.ts",
+    "test/is-same.test.ts",
+    "test/normalize.test.ts",
+    "test/trailing-slash.test.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 0,
+    "selectedTests": 0,
+    "missedFiles": [
+     "test/base.test.ts",
+     "test/is-same.test.ts",
+     "test/normalize.test.ts",
+     "test/trailing-slash.test.ts"
+    ],
+    "missedFailingTests": 26
+   },
+   "failingTests": 26
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 0,
+    "selectedTests": 0,
+    "missedFiles": [
+     "test/encoding.test.ts",
+     "test/normalize.test.ts",
+     "test/query.test.ts",
+     "test/resolve.test.ts",
+     "test/url.test.ts"
+    ],
+    "missedFailingTests": 50
+   },
+   "line": 61,
+   "mutation": "flip ===",
+   "before": "encode(typeof input === \"string\" ? input : JSON.stringify(input))",
+   "after": "encode(typeof input !== \"string\" ? input : JSON.stringify(input))",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "test/encoding.test.ts",
+    "test/normalize.test.ts",
+    "test/query.test.ts",
+    "test/resolve.test.ts",
+    "test/url.test.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 0,
+    "selectedTests": 0,
+    "missedFiles": [
+     "test/encoding.test.ts",
+     "test/normalize.test.ts",
+     "test/query.test.ts",
+     "test/resolve.test.ts",
+     "test/url.test.ts"
+    ],
+    "missedFailingTests": 50
+   },
+   "failingTests": 50
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 0,
+    "selectedTests": 0,
+    "missedFiles": [
+     "test/normalize.test.ts",
+     "test/query.test.ts",
+     "test/resolve.test.ts",
+     "test/url.test.ts"
+    ],
+    "missedFailingTests": 40
+   },
+   "line": 134,
+   "mutation": "flip !==",
+   "before": ".filter((k) => query[k] !== undefined)",
+   "after": ".filter((k) => query[k] === undefined)",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "test/normalize.test.ts",
+    "test/query.test.ts",
+    "test/resolve.test.ts",
+    "test/url.test.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 0,
+    "selectedTests": 0,
+    "missedFiles": [
+     "test/normalize.test.ts",
+     "test/query.test.ts",
+     "test/resolve.test.ts",
+     "test/url.test.ts"
+    ],
+    "missedFailingTests": 40
+   },
+   "failingTests": 40
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 0,
+    "selectedTests": 0,
+    "missedFiles": [],
+    "missedFailingTests": 0
+   },
+   "line": 737,
+   "mutation": "or->and",
+   "before": "if (!hash || hash === \"#\") {",
+   "after": "if (!hash && hash === \"#\") {",
+   "killedByFullSuite": false,
+   "failedFiles": [],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 0,
+    "selectedTests": 0,
+    "missedFiles": [],
+    "missedFailingTests": 0
+   },
+   "failingTests": 0
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 0,
+    "selectedTests": 0,
+    "missedFiles": [
+     "test/is-same.test.ts"
+    ],
+    "missedFailingTests": 5
+   },
+   "line": 676,
+   "mutation": "flip ===",
+   "before": "return decode(withoutTrailingSlash(p1)) === decode(withoutTrailingSlash(p2));",
+   "after": "return decode(withoutTrailingSlash(p1)) !== decode(withoutTrailingSlash(p2));",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "test/is-same.test.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 0,
+    "selectedTests": 0,
+    "missedFiles": [
+     "test/is-same.test.ts"
+    ],
+    "missedFailingTests": 5
+   },
+   "failingTests": 5
+  },
+  {
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 1,
+    "selectedTests": 1,
+    "missedFiles": [
+     "test/normalize.test.ts"
+    ],
+    "missedFailingTests": 20
+   },
+   "line": 62,
+   "mutation": "bump number",
+   "before": "let f = 128;",
+   "after": "let f = 129;",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "test/normalize.test.ts",
+    "test/punycode.test.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 1,
+    "selectedTests": 1,
+    "missedFiles": [
+     "test/normalize.test.ts"
+    ],
+    "missedFailingTests": 20
+   },
+   "failingTests": 20
+  }
+ ]
+}
