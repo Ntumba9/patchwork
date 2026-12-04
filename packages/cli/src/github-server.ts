@@ -7,6 +7,7 @@ import {
   GitRepo,
   GitHubClient,
   analysisKey,
+  limitSignal,
   assess,
   parsePullRequestEvent,
   renderComment,
@@ -30,8 +31,10 @@ export interface WebhookServerConfig {
   analyze?: (change: PullRequestChange) => Promise<void>;
   /** Where to fetch a change's commits from. Defaults to github.com (and headCloneUrl for forks). */
   remoteForChange?: (change: PullRequestChange) => { baseRemote: string; headRemote: string };
-  /** Hard deadline for one analysis, in milliseconds. Default 300000 (5 minutes). */
+  /** Deadline for one analysis, in milliseconds. Default 300000 (5 minutes). */
   analysisTimeoutMs?: number;
+  /** Process memory budget in MB, checked while an analysis runs. Default 1536. Cooperative: see docs/LIMITATIONS.md. */
+  maxMemoryMb?: number;
   log?: (line: string) => void;
 }
 
@@ -61,7 +64,13 @@ export async function analyzeChange(config: WebhookServerConfig, change: PullReq
   };
   await fetchCommit(config.repoDir, remotes.baseRemote, change.baseSha, token);
   await fetchCommit(config.repoDir, remotes.headRemote, change.headSha, token);
-  const a = await assess(new GitRepo(config.repoDir), change.baseSha, change.headSha, { signal: AbortSignal.timeout(config.analysisTimeoutMs ?? 300_000) });
+  const limits = limitSignal({ timeoutMs: config.analysisTimeoutMs ?? 300_000, maxRssBytes: (config.maxMemoryMb ?? 1536) * 1048576 });
+  let a;
+  try {
+    a = await assess(new GitRepo(config.repoDir), change.baseSha, change.headSha, { signal: limits.signal });
+  } finally {
+    limits.dispose();
+  }
   const body = renderComment(a, change);
   const comment = await config.client.upsertComment(owner, name, change.number, body);
   const check = await config.client.createCheckRun({

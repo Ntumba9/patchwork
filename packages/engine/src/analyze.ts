@@ -16,6 +16,8 @@ export interface AnalyseOptions {
   maxFileBytes?: number;
   /** Repositories with more tree entries than this are refused outright. Default 20000. */
   maxFiles?: number;
+  /** Source bytes that will be read and parsed in one snapshot. Default 256 MB; larger snapshots are refused before reading. */
+  maxTotalBytes?: number;
   /** When given, facts for unchanged blobs are read from the cache and new facts are written to it. */
   cache?: FactsCache;
   /** Cooperative cancellation: checked between stages. Aborted runs throw CancelledError. */
@@ -24,6 +26,7 @@ export interface AnalyseOptions {
 
 const DEFAULT_MAX_FILE_BYTES = 1_000_000;
 const DEFAULT_MAX_FILES = 20_000;
+const DEFAULT_MAX_TOTAL_BYTES = 256 * 1024 * 1024;
 
 /**
  * Analyses every source file at a commit. Per-file failures are recorded on the file and never
@@ -60,6 +63,11 @@ export async function analyseSnapshot(repo: GitRepo, rev: string, options: Analy
     files.push(record);
   }
 
+  const totalBytes = toRead.reduce((n, t) => n + (files[t.index]?.size ?? 0), 0);
+  const maxTotal = options.maxTotalBytes ?? DEFAULT_MAX_TOTAL_BYTES;
+  if (totalBytes > maxTotal) {
+    throw new Error(`repository has ${totalBytes} bytes of analysable source, above the ${maxTotal} byte limit; pass a higher maxTotalBytes to analyse it anyway`);
+  }
   const blobs = await repo.readBlobs(toRead.map((t) => t.sha));
   throwIfAborted(options.signal);
   const inputs: ParseInput[] = [];

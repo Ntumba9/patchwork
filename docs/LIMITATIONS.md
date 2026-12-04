@@ -16,9 +16,9 @@ Exists:
 - Every public entry point accepts an `AbortSignal` checked between stages; aborting rejects with `CancelledError` (CLI exit 3), and the CLI has `--timeout-ms` for an overall deadline. The abort takes effect at the next stage boundary; it does not interrupt work currently inside the parser or the type worker.
 
 Does not exist yet:
-- No overall memory budget for the Node process itself. The pieces are capped (parse batches, type worker, git output) but a large repository can still grow the main heap through the graph itself.
-- No per-request deadline in the developer interface or the webhook analysis queue. A very large analysis occupies its queue slot until it finishes.
-- The Python helper inherits the user's filesystem and network permissions. It only reads its stdin payload and calls `ast.parse`, but nothing enforces that at the OS level (no seccomp, no sandbox-exec). A supply-chain compromise of the helper script itself would run with user privileges.
+- Memory: `maxTotalBytes` (default 256 MB of source) refuses an oversized snapshot before reading it. `limitSignal` gives a deadline and a process-memory budget (the webhook server uses it, default 1536 MB resident). It samples every 200 ms and is checked at stage boundaries, so one stage can overshoot first, and the figure is the whole process, not one analysis. It is not a hard cap; use `--max-old-space-size` or a container limit for that.
+- The webhook queue has a per-analysis deadline (default 5 minutes). The local developer interface (`serve`) has no per-request deadline yet.
+- The Python helper runs with `python3 -I`, a timeout and batch caps. Setting `PATCHWORK_PY_SANDBOX=bwrap` runs it inside bubblewrap (read-only filesystem, empty /tmp, no network, own namespaces). That was verified here to block writes and network and still parse; it needs bubblewrap and user namespaces, so it is opt-in and fails loudly rather than falling back. No seccomp filter, and not tested on macOS or Windows.
 - Temp directories in tests and benchmarks clean themselves up; the CLI itself creates none.
 
 - Only TypeScript, JavaScript and Python are parsed. Other file types are listed as not analysable.

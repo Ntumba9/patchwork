@@ -18,15 +18,20 @@ export class CancelledError extends Error {
   }
 }
 
+/** The reason given to AbortController.abort, when it is an Error, so a deadline or memory stop says why. */
+function abortMessage(signal: AbortSignal): string | undefined {
+  return signal.reason instanceof Error && signal.reason.name !== "AbortError" ? signal.reason.message : undefined;
+}
+
 /** Cooperative cancellation check. Call between pipeline stages. */
 export function throwIfAborted(signal?: AbortSignal): void {
-  if (signal?.aborted) throw new CancelledError();
+  if (signal?.aborted) throw new CancelledError(abortMessage(signal));
 }
 
 /** Race a promise against an abort signal. The underlying work is not stopped, only stopped being waited for. */
 export function withAbort<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return p;
-  if (signal.aborted) return Promise.reject(new CancelledError());
+  if (signal.aborted) return Promise.reject(new CancelledError(abortMessage(signal)));
   return Promise.race([p, new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(new CancelledError()), { once: true }))]);
 }
 

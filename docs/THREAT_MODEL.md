@@ -37,7 +37,7 @@ PATCHWORK reads untrusted repositories: the code it analyses, the git data aroun
 ## Known gaps
 
 - The local server has no authentication and no TLS. Anyone who can reach the port can read any file of the served repository at any commit. Keep it on loopback.
-- No global time or memory limit on one analysis. A hostile repository of many large files could hold the process for a long time. A hosted service must run analyses in a resource-limited sandbox. That sandbox is not built.
+- Time and memory limits are cooperative (deadline and memory budget checked between stages, total-source cap, optional bubblewrap for the Python helper; see LIMITATIONS.md). One stage can overshoot, and there is no hard cap. A hosted service must still run analyses in a resource-limited container.
 - The Python helper runs with the same privileges as the engine. It does not execute analysed code, but a vulnerability in Python's own `ast` parser would be in scope for this process.
 - The GitHub App client, token handling and comment posting are built but tested against simulated traffic only. Live delivery, token exchange and permission behaviour against github.com are unverified, so their real-world failure modes are not modelled here; docs/GITHUB-APP.md lists the exact unverified steps.
 - Symbolic links are skipped, not followed. Submodules are not analysed.

@@ -17,9 +17,24 @@ function failed(message: string): ParseResult {
   return { status: "failed", symbols: [], imports: [], exports: [], diagnostics: [{ line: 1, message }] };
 }
 
+/**
+ * Command line for the helper. With PATCHWORK_PY_SANDBOX=bwrap the helper runs inside bubblewrap: read-only
+ * filesystem, empty /tmp, no network, no IPC or PID namespace sharing, killed with its parent. This is real OS
+ * isolation, unlike the rlimit and timeout the helper always has. It is opt-in because it needs bubblewrap and
+ * unprivileged user namespaces; if requested and unavailable the parse fails loudly rather than running unsandboxed.
+ */
+export function helperCommand(env: NodeJS.ProcessEnv = process.env): { cmd: string; args: string[] } {
+  const py = ["python3", "-I", "-X", "utf8", HELPER];
+  if (env["PATCHWORK_PY_SANDBOX"] === "bwrap") {
+    return { cmd: "bwrap", args: ["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--unshare-all", "--die-with-parent", "--new-session", ...py] };
+  }
+  return { cmd: py[0]!, args: py.slice(1) };
+}
+
 function runHelper(files: { path: string; source: string }[], timeoutMs: number): Promise<Record<string, ParseResult>> {
   return new Promise((resolve, reject) => {
-    const child = spawn("python3", ["-I", "-X", "utf8", HELPER], { env: { PATH: process.env["PATH"] ?? "/usr/bin:/bin" }, stdio: ["pipe", "pipe", "pipe"] });
+    const { cmd, args } = helperCommand();
+    const child = spawn(cmd, args, { env: { PATH: process.env["PATH"] ?? "/usr/bin:/bin" }, stdio: ["pipe", "pipe", "pipe"] });
     const out: Buffer[] = [];
     const err: Buffer[] = [];
     let done = false;
@@ -36,7 +51,7 @@ function runHelper(files: { path: string; source: string }[], timeoutMs: number)
     child.stdout.on("data", (d: Buffer) => out.push(d));
     child.stderr.on("data", (d: Buffer) => err.length < 16 && err.push(d));
     child.stdin.on("error", () => undefined);
-    child.on("error", (e) => finish(() => reject(new Error(`cannot run python3: ${e.message}`))));
+    child.on("error", (e) => finish(() => reject(new Error(`cannot run ${cmd}: ${e.message}`))));
     child.on("close", (code) =>
       finish(() => {
         if (code !== 0) return reject(new Error(`python helper exited ${code}: ${Buffer.concat(err).toString("utf8").slice(0, 300)}`));
