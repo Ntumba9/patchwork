@@ -1,10 +1,30 @@
 # PATCHWORK
 
+[![ci](https://github.com/Ntumba9/patchwork/actions/workflows/ci.yml/badge.svg)](https://github.com/Ntumba9/patchwork/actions/workflows/ci.yml)
+
 Change impact analysis and regression test selection from Git diffs. Deterministic static analysis. Repository code is never executed and no predictions come from trained models.
 
 **Local alpha: core analysis implemented; GitHub App integration and production deployment pending.**
 
 The engine, CLI, breaking-change detection, risk scoring, local web interface and JSON API (`patchwork serve`, see docs/API.md) work locally and are covered by tests. The GitHub App webhook endpoint and API client are implemented and tested against simulated payloads only; they have never been verified against github.com (see docs/GITHUB-APP.md). The Postgres-backed multi-user server is not built. Nothing here is production-ready. See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+
+## Screenshots
+
+Taken from `patchwork serve` running on the demo repository from `npm run demo`. Each change is scored with the arithmetic shown, so you can see why it got that number.
+
+![Change assessment with risk score and the arithmetic behind it](docs/screenshots/summary.png)
+
+![Breaking change finding with the before and after source lines](docs/screenshots/breaking.png)
+
+![Impacted components, each with the path that explains it](docs/screenshots/impact.png)
+
+| Dark theme | Mobile |
+| --- | --- |
+| ![Dark theme](docs/screenshots/dark.png) | ![Mobile layout](docs/screenshots/mobile.png) |
+
+## Results
+
+On generated repositories with known structure, the engine found every planted dependency and missed no affected test (0 of 30 mutations per language, Python and TypeScript). Those repositories are regular and synthetic, so this shows the resolver handles the constructs it was built for, not how it does on messy real code. The real-repository evaluation is smaller and reported with its gaps. Methods, numbers and caveats are in [docs/BENCHMARKS.md](docs/BENCHMARKS.md), [docs/MUTATION-TESTING.md](docs/MUTATION-TESTING.md) and [docs/EVALUATION.md](docs/EVALUATION.md). Risk weights are expert guesses, not calibrated on failure data.
 
 ## What works today
 
