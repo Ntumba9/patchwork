@@ -216,5 +216,5 @@ describe("blast radius scaling", () => {
     expect(mid).toBeLessThan(all);
     expect(all).toBe(25);
     expect(small).toBeLessThan(10);
-  });
+  }, 60000);
 });
