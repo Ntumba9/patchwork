@@ -230,8 +230,7 @@ At the start of the round (post-reconstruction baseline):
 ## Known technical debt
 
 - The three reconstructed files cannot be diffed against the lost originals (docs/RECONSTRUCTION.md).
-- The UI's tab selection after a deep link uses a fixed 3 s timer (`page.ts`); a readiness signal would be
-  cleaner.
+- Fixed: a deep-linked tab is now applied when the assessment finishes, and `<body data-state>` is `loading`, `ready` or `error`, so tests and automation can wait on it instead of a timer. Checked in headless Chrome against ufo for `tab=tests`, `tab=impact` and an invalid tab (falls back to summary).
 - Type-worker startup is paid per in-process call; CLI runs pay it once per process.
 - `packages/engine/test/fixture-py` is a local untracked fixture used for manual CLI checks.
 

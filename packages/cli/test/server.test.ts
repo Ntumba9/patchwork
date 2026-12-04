@@ -32,6 +32,13 @@ describe("developer interface API", () => {
     expect(r.status).toBe(200);
     expect(await r.text()).toContain("PATCHWORK");
   });
+  it("selects a deep-linked tab from the assessment result, not a timer, and signals readiness", async () => {
+    const html = await (await fetch(base + "/")).text();
+    expect(html).not.toMatch(/setTimeout\([^)]*3000/);
+    expect(html).toContain("run(hp.get('tab'))");
+    expect(html).toContain("dataset.state='ready'");
+    expect(html).toContain("dataset.state='error'");
+  });
   it("assesses a range and records it in history once", async () => {
     const a = await get(`/api/assess?base=${c1}&head=${c2}`);
     expect(a.status).toBe(200);
