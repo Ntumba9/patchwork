@@ -164,7 +164,7 @@ def main():
                 rec["reasons"] = sel["recommendation"].get("reasons", [])
                 rec["summary"] = sel["summary"]
                 sel_files = {s["path"] for s in sel["selected"]}
-                sel_tests = {(s["path"], t) for s in sel["selected"] for t in s.get("tests", [])}
+                sel_tests = {(s["path"], t) for s in sel["selected"] for t in [x.split(".")[-1] for x in s.get("tests", [])]}
                 old, new = changed_lines(repo, base, head, case.get("src_prefix", "src/"), test_re)
                 rec["changedSourceFiles"] = sorted(set(old) | set(new))
                 if not rec["changedSourceFiles"]:

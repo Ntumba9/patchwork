@@ -73,5 +73,56 @@
     "head": "daca3cf"
    }
   ]
+ },
+ {
+  "name": "itsdangerous-2.1.2..2.2.0",
+  "repo": "~/corp/itsdangerous",
+  "src_prefix": "src/",
+  "src_dir": "src",
+  "pythonpath": [
+   "src"
+  ],
+  "commits": [
+   {
+    "base": "7f4dcf8~1",
+    "head": "7f4dcf8"
+   },
+   {
+    "base": "999ce7a~1",
+    "head": "999ce7a"
+   },
+   {
+    "base": "52890d7~1",
+    "head": "52890d7"
+   },
+   {
+    "base": "01001c6~1",
+    "head": "01001c6"
+   },
+   {
+    "base": "69a3bca~1",
+    "head": "69a3bca"
+   },
+   {
+    "base": "672f44b~1",
+    "head": "672f44b"
+   },
+   {
+    "base": "9a25d98~1",
+    "head": "9a25d98"
+   },
+   {
+    "base": "876ce6f~1",
+    "head": "876ce6f"
+   },
+   {
+    "base": "4712ab6~1",
+    "head": "4712ab6"
+   },
+   {
+    "base": "ae9fce4~1",
+    "head": "ae9fce4"
+   }
+  ]
  }
 ]

@@ -39,6 +39,12 @@ Cost of the fix: on commits that change only module-level code, more tests are s
 
 Only one project and one author's commit history have been evaluated so far. TypeScript projects, monorepos, path aliases and a second Python project are not yet covered. Results from click do not generalise.
 
+### Second Python project: pallets/itsdangerous
+
+10 commits that touch `src/` between 2.1.2 and 2.2.0 (297 tests, run with pytest 7.4.4 and freezegun, Python 3.10). Raw output: `bench/real/results/itsdangerous.json`. Result: 0 test files missed in 10 commits, and 0 individual tests missed. 4 commits had affected tests (15 to 31 tests, 2 to 3 files) and selection covered all of them; selection was broader than the ground truth by 0 to 2 files. Six commits changed no executed test code (typing, packaging, release housekeeping): 3 of them were handled by selecting nothing, 3 by recommending the full suite or extra files.
+
+Caveats: every commit also changed lines that run at import time, so the coverage ground truth is partial for all 10 (as with click). The sample is small and the commits are mostly typing changes. This harness found a bug in itself: it compared test names as `Class.method` against bare function names, which reported 25 false misses on class-based tests. The comparison now uses the function name only; the click results were produced with function-based tests and are not affected in their file-level numbers.
+
 ## Method (TypeScript, vitest projects): real-code mutation
 
 `bench/real/mutate_ts.mjs <repo> <out.json> --seed N --count K` applies seeded line-level mutations (flip `===`/`!==`, `&&`/`||`, `<`/`>`, bump a number) to real source files, commits each mutant on top of the pinned commit, runs the project's own vitest suite, and compares the failing test files with `patchwork select` (file level, and with `--fine-tests`). Ground truth here is a **failure** truth: a test file is affected when it fails on the mutant. Mutants the full suite does not detect are counted as `survived` and excluded from the comparison. The repository is reset after each mutant. Mutations are synthetic, the code and tests are real.

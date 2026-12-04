@@ -1,0 +1,419 @@
+[
+ {
+  "case": "itsdangerous-2.1.2..2.2.0",
+  "base": "7f4dcf8~1",
+  "head": "7f4dcf8",
+  "subject": "access sha1 lazily",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 5,
+   "testFiles": 4,
+   "selectedFiles": 3,
+   "totalTests": 37,
+   "selectedTests": 33,
+   "fileReduction": 0.25
+  },
+  "changedSourceFiles": [
+   "src/itsdangerous/signer.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/itsdangerous/signer.py"
+  ],
+  "truth": {
+   "tests": 26,
+   "files": 3
+  },
+  "selected": {
+   "files": 3,
+   "tests": 32
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 0,
+  "falsePositiveTests": 6,
+  "totalTests": 37
+ },
+ {
+  "case": "itsdangerous-2.1.2..2.2.0",
+  "base": "999ce7a~1",
+  "head": "999ce7a",
+  "subject": "Improve generic typing further",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 19,
+   "testFiles": 4,
+   "selectedFiles": 2,
+   "totalTests": 37,
+   "selectedTests": 22,
+   "fileReduction": 0.5
+  },
+  "changedSourceFiles": [
+   "src/itsdangerous/_json.py",
+   "src/itsdangerous/serializer.py",
+   "src/itsdangerous/timed.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/itsdangerous/_json.py",
+   "src/itsdangerous/serializer.py",
+   "src/itsdangerous/timed.py"
+  ],
+  "truth": {
+   "tests": 15,
+   "files": 2
+  },
+  "selected": {
+   "files": 2,
+   "tests": 21
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 0,
+  "falsePositiveTests": 6,
+  "totalTests": 37
+ },
+ {
+  "case": "itsdangerous-2.1.2..2.2.0",
+  "base": "52890d7~1",
+  "head": "52890d7",
+  "subject": "improve generic typing",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 13,
+   "testFiles": 4,
+   "selectedFiles": 2,
+   "totalTests": 37,
+   "selectedTests": 22,
+   "fileReduction": 0.5
+  },
+  "changedSourceFiles": [
+   "src/itsdangerous/_json.py",
+   "src/itsdangerous/serializer.py",
+   "src/itsdangerous/timed.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/itsdangerous/_json.py",
+   "src/itsdangerous/serializer.py",
+   "src/itsdangerous/timed.py"
+  ],
+  "truth": {
+   "tests": 15,
+   "files": 2
+  },
+  "selected": {
+   "files": 2,
+   "tests": 21
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 0,
+  "falsePositiveTests": 6,
+  "totalTests": 37
+ },
+ {
+  "case": "itsdangerous-2.1.2..2.2.0",
+  "base": "01001c6~1",
+  "head": "01001c6",
+  "subject": "type Serializer as generic",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 17,
+   "testFiles": 4,
+   "selectedFiles": 2,
+   "totalTests": 37,
+   "selectedTests": 22,
+   "fileReduction": 0.5
+  },
+  "changedSourceFiles": [
+   "src/itsdangerous/serializer.py",
+   "src/itsdangerous/timed.py",
+   "src/itsdangerous/url_safe.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/itsdangerous/serializer.py",
+   "src/itsdangerous/timed.py",
+   "src/itsdangerous/url_safe.py"
+  ],
+  "truth": {
+   "tests": 15,
+   "files": 2
+  },
+  "selected": {
+   "files": 2,
+   "tests": 21
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 0,
+  "falsePositiveTests": 6,
+  "totalTests": 37
+ },
+ {
+  "case": "itsdangerous-2.1.2..2.2.0",
+  "base": "69a3bca~1",
+  "head": "69a3bca",
+  "subject": "improve typing",
+  "mode": "full",
+  "reasons": [
+   "tox.ini changed: build, test or runtime configuration affects every test"
+  ],
+  "summary": {
+   "seeds": 70,
+   "testFiles": 4,
+   "selectedFiles": 4,
+   "totalTests": 37,
+   "selectedTests": 37,
+   "fileReduction": 0
+  },
+  "changedSourceFiles": [
+   "src/itsdangerous/_json.py",
+   "src/itsdangerous/encoding.py",
+   "src/itsdangerous/exc.py",
+   "src/itsdangerous/serializer.py",
+   "src/itsdangerous/signer.py",
+   "src/itsdangerous/timed.py",
+   "src/itsdangerous/url_safe.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/itsdangerous/_json.py",
+   "src/itsdangerous/encoding.py",
+   "src/itsdangerous/exc.py",
+   "src/itsdangerous/serializer.py",
+   "src/itsdangerous/signer.py",
+   "src/itsdangerous/timed.py",
+   "src/itsdangerous/url_safe.py"
+  ],
+  "truth": {
+   "tests": 31,
+   "files": 3
+  },
+  "selected": {
+   "files": 4,
+   "tests": 36
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 1,
+  "falsePositiveTests": 5,
+  "totalTests": 37
+ },
+ {
+  "case": "itsdangerous-2.1.2..2.2.0",
+  "base": "672f44b~1",
+  "head": "672f44b",
+  "subject": "deprecate __version__",
+  "mode": "full",
+  "reasons": [
+   "pyproject.toml changed: manifest changes cannot be traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 3,
+   "testFiles": 4,
+   "selectedFiles": 0,
+   "totalTests": 37,
+   "selectedTests": 0,
+   "fileReduction": 1
+  },
+  "changedSourceFiles": [
+   "src/itsdangerous/__init__.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/itsdangerous/__init__.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 0,
+   "tests": 0
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 0,
+  "falsePositiveTests": 0,
+  "totalTests": 37
+ },
+ {
+  "case": "itsdangerous-2.1.2..2.2.0",
+  "base": "9a25d98~1",
+  "head": "9a25d98",
+  "subject": "update project files",
+  "mode": "full",
+  "reasons": [
+   ".pre-commit-config.yaml changed: build, test or runtime configuration affects every test",
+   ".readthedocs.yaml changed: build, test or runtime configuration affects every test",
+   "pyproject.toml changed: manifest changes cannot be traced through the dependency graph",
+   "tox.ini changed: build, test or runtime configuration affects every test"
+  ],
+  "summary": {
+   "seeds": 8,
+   "testFiles": 4,
+   "selectedFiles": 1,
+   "totalTests": 37,
+   "selectedTests": 13,
+   "fileReduction": 0.75
+  },
+  "changedSourceFiles": [
+   "src/itsdangerous/timed.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/itsdangerous/timed.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 1,
+   "tests": 13
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 1,
+  "falsePositiveTests": 13,
+  "totalTests": 37
+ },
+ {
+  "case": "itsdangerous-2.1.2..2.2.0",
+  "base": "876ce6f~1",
+  "head": "876ce6f",
+  "subject": "fix mypy/flake8 findings",
+  "mode": "full",
+  "reasons": [
+   ".pre-commit-config.yaml changed: build, test or runtime configuration affects every test"
+  ],
+  "summary": {
+   "seeds": 3,
+   "testFiles": 4,
+   "selectedFiles": 2,
+   "totalTests": 37,
+   "selectedTests": 22,
+   "fileReduction": 0.5
+  },
+  "changedSourceFiles": [
+   "src/itsdangerous/serializer.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/itsdangerous/serializer.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 2,
+   "tests": 21
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 2,
+  "falsePositiveTests": 21,
+  "totalTests": 37
+ },
+ {
+  "case": "itsdangerous-2.1.2..2.2.0",
+  "base": "4712ab6~1",
+  "head": "4712ab6",
+  "subject": "start version 2.2.0",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 1,
+   "testFiles": 4,
+   "selectedFiles": 0,
+   "totalTests": 37,
+   "selectedTests": 0,
+   "fileReduction": 1
+  },
+  "changedSourceFiles": [
+   "src/itsdangerous/__init__.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/itsdangerous/__init__.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 0,
+   "tests": 0
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 0,
+  "falsePositiveTests": 0,
+  "totalTests": 37
+ },
+ {
+  "case": "itsdangerous-2.1.2..2.2.0",
+  "base": "ae9fce4~1",
+  "head": "ae9fce4",
+  "subject": "release version 2.1.1",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 1,
+   "testFiles": 4,
+   "selectedFiles": 0,
+   "totalTests": 37,
+   "selectedTests": 0,
+   "fileReduction": 1
+  },
+  "changedSourceFiles": [
+   "src/itsdangerous/__init__.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/itsdangerous/__init__.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 0,
+   "tests": 0
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 0,
+  "falsePositiveTests": 0,
+  "totalTests": 37
+ }
+]
