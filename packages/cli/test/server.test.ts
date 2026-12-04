@@ -68,3 +68,18 @@ describe("developer interface API", () => {
     expect((await fetch(base + "/api/history", { method: "POST" })).status).toBe(405);
   });
 });
+
+describe("developer interface request deadline", () => {
+  it("answers 503 with the reason when a request exceeds its deadline, and is not cached", async () => {
+    const s = await startServer(new GitRepo(fx.dir), { port: 0, requestTimeoutMs: 1 });
+    try {
+      const r = await fetch(`http://127.0.0.1:${s.port}/api/assess?base=${c1}&head=${c2}`);
+      expect(r.status).toBe(503);
+      expect(((await r.json()) as { error: string }).error).toMatch(/deadline/);
+      const h = await fetch(`http://127.0.0.1:${s.port}/api/history`);
+      expect(await h.json()).toHaveLength(0);
+    } finally {
+      s.server.close();
+    }
+  });
+});

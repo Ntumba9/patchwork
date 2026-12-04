@@ -72,6 +72,21 @@ describe("test discovery", () => {
   });
 });
 
+describe("python test discovery: parametrized and unittest", () => {
+  it("lists a parametrized test once, as a node id pytest expands itself, and finds a unittest class without a Test prefix", async () => {
+    const fx = new FixtureRepo();
+    fxs.push(fx);
+    fx.commit("c", {
+      "src/a.py": `def f(x):\n    return x\n`,
+      "tests/test_p.py": `import pytest\nfrom src.a import f\n@pytest.mark.parametrize("x", [1, 2, 3])\ndef test_x(x):\n    assert f(x)\nclass TestA:\n    @pytest.mark.parametrize("y", ["a", "b"])\n    def test_m(self, y):\n        assert f(y)\n`,
+      "tests/test_u.py": `import unittest\nclass Checks(unittest.TestCase):\n    def test_u(self):\n        pass\n    def setUp(self):\n        pass\n`,
+    });
+    const snap = await analyseSnapshot(new GitRepo(fx.dir), "HEAD");
+    const d = discoverTests(snap);
+    expect(d.files.map((f) => `${f.path}:${f.tests.map((t) => t.name).join("|")}`)).toEqual(["tests/test_p.py:test_x|TestA.test_m", "tests/test_u.py:Checks.test_u"]);
+  });
+});
+
 const BASE = {
   "package.json": JSON.stringify({ name: "x" }),
   "src/price.ts": `export function price(n: number) { return n * 2; }\nexport function tax(n: number) { return n / 10; }\n`,

@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { GitRepo, analyseSnapshot, assess, buildGraph, fileId, type Assessment } from "@patchwork/engine";
+import { CancelledError, GitRepo, analyseSnapshot, assess, buildGraph, fileId, limitSignal, type Assessment } from "@patchwork/engine";
 import { PAGE } from "./page.js";
 
 export interface HistoryEntry {
@@ -21,6 +21,8 @@ export interface ServeOptions {
   port?: number;
   host?: string;
   historyFile?: string;
+  /** Deadline for one API request, in milliseconds. Default 120000. Cooperative: checked between analysis stages. */
+  requestTimeoutMs?: number;
 }
 
 const MAX_SOURCE_BYTES = 1024 * 1024;
@@ -38,14 +40,14 @@ export function startServer(repo: GitRepo, options: ServeOptions = {}): Promise<
   const snapshots = new Map<string, Awaited<ReturnType<typeof analyseSnapshot>>>();
   const graphs = new Map<string, Awaited<ReturnType<typeof buildGraph>>>();
 
-  async function snapshot(rev: string) {
+  async function snapshot(rev: string, signal?: AbortSignal) {
     const sha = await repo.resolveCommit(rev);
     let s = snapshots.get(sha);
-    if (!s) snapshots.set(sha, (s = await analyseSnapshot(repo, sha)));
+    if (!s) snapshots.set(sha, (s = await analyseSnapshot(repo, sha, { signal })));
     return { sha, snap: s };
   }
 
-  async function handle(url: URL): Promise<unknown> {
+  async function handle(url: URL, signal: AbortSignal): Promise<unknown> {
     const q = (name: string, fallback?: string) => {
       const v = url.searchParams.get(name) ?? fallback;
       if (v === undefined || v === "") throw new HttpError(400, `missing query parameter: ${name}`);
@@ -53,9 +55,9 @@ export function startServer(repo: GitRepo, options: ServeOptions = {}): Promise<
     };
     switch (url.pathname) {
       case "/api/overview": {
-        const { sha, snap } = await snapshot(q("rev", "HEAD"));
+        const { sha, snap } = await snapshot(q("rev", "HEAD"), signal);
         let g = graphs.get(sha);
-        if (!g) graphs.set(sha, (g = await buildGraph(repo, snap)));
+        if (!g) graphs.set(sha, (g = await buildGraph(repo, snap, { signal })));
         const languages: Record<string, number> = {};
         for (const f of snap.files) languages[f.language ?? "other"] = (languages[f.language ?? "other"] ?? 0) + 1;
         return { commit: sha, languages, completeness: snap.completeness, graph: g.graph.stats(), build: g.stats, analyzerVersion: snap.analyzerVersion };
@@ -66,7 +68,7 @@ export function startServer(repo: GitRepo, options: ServeOptions = {}): Promise<
         const key = `${base}..${head}`;
         let a = assessments.get(key);
         if (!a) {
-          a = await assess(repo, base, head);
+          a = await assess(repo, base, head, { signal });
           assessments.set(key, a);
           history.push({ id: history.length + 1, at: new Date().toISOString(), base, head, risk: { score: a.risk.score, level: a.risk.level }, breaking: a.breaking.length, selected: a.selection.summary.selectedFiles, testFiles: a.selection.summary.testFiles, recommendation: a.selection.recommendation.mode, durationMs: a.durationMs });
           if (options.historyFile) {
@@ -79,9 +81,9 @@ export function startServer(repo: GitRepo, options: ServeOptions = {}): Promise<
       case "/api/history":
         return history.slice().reverse();
       case "/api/graph": {
-        const { sha, snap } = await snapshot(q("rev", "HEAD"));
+        const { sha, snap } = await snapshot(q("rev", "HEAD"), signal);
         let g = graphs.get(sha);
-        if (!g) graphs.set(sha, (g = await buildGraph(repo, snap)));
+        if (!g) graphs.set(sha, (g = await buildGraph(repo, snap, { signal })));
         const path = q("file");
         const id = fileId(path);
         if (!g.graph.nodes.has(id)) throw new HttpError(404, `no such file in the graph: ${path}`);
@@ -113,10 +115,11 @@ export function startServer(repo: GitRepo, options: ServeOptions = {}): Promise<
     if (req.method !== "GET") return send(405, "application/json", JSON.stringify({ error: "GET only" }));
     const url = new URL(req.url ?? "/", "http://localhost");
     if (url.pathname === "/") return send(200, "text/html; charset=utf-8", PAGE);
-    handle(url).then(
+    const limits = limitSignal({ timeoutMs: options.requestTimeoutMs ?? 120_000 });
+    handle(url, limits.signal).finally(limits.dispose).then(
       (data) => send(200, "application/json", JSON.stringify(data)),
       (e: unknown) => {
-        const status = e instanceof HttpError ? e.status : e instanceof Error && /invalid revision|revision not found/.test(e.message) ? 400 : 500;
+        const status = e instanceof HttpError ? e.status : e instanceof CancelledError ? 503 : e instanceof Error && /invalid revision|revision not found/.test(e.message) ? 400 : 500;
         send(status, "application/json", JSON.stringify({ error: e instanceof Error ? e.message : "internal error" }));
       },
     );
