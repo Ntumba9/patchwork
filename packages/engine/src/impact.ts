@@ -334,8 +334,10 @@ export function computeImpact(diff: DiffAnalysis, baseSnap: SnapshotAnalysis, he
   const impacts = new Map<string, Impact>();
   const STATUS_RANK: Record<ImpactStatus, number> = { confirmed: 3, uncertain: 2, "import-only": 1, "type-only": 0 };
   const isTypeUse = (e: GraphEdge) => Boolean(e.meta?.typeOnly) || (e.meta?.uses !== undefined && e.meta.uses.length > 0 && e.meta.uses.every((u) => u === "type"));
-  const record = (graph: DependencyGraph, hits: Map<string, import("./graph.js").TraversalHit>, seedNodes: Map<string, ImpactSeed>) => {
+  const record = (graph: DependencyGraph, hits: Map<string, import("./graph.js").TraversalHit>, seedNodes: Map<string, ImpactSeed>, skip?: (id: string) => boolean) => {
     for (const id of hits.keys()) {
+      // `skip` hides ids without removing them from `hits`: explaining a path needs every intermediate hit.
+      if (skip?.(id)) continue;
       let edges = graph.explain(hits, id);
       // A file reached through an import may also use something that is affected. Prefer that real use as the explanation.
       const own = edges[edges.length - 1]!;
@@ -405,7 +407,7 @@ export function computeImpact(diff: DiffAnalysis, baseSnap: SnapshotAnalysis, he
       // not followed. A second pass without the exclusion lists them as type-only, so the decision stays visible.
       record(graph, graph.traverse([...typedSeeds.keys()], { direction: "in", maxDepth, edgeFilter: (e: GraphEdge) => symbolFilter(e) && !isTypeUse(e) }), typedSeeds);
       const probe = graph.traverse([...typedSeeds.keys()], { direction: "in", maxDepth, edgeFilter: symbolFilter });
-      record(graph, new Map([...probe].filter(([id]) => !impacts.has(id))), typedSeeds);
+      record(graph, probe, typedSeeds, (id) => impacts.has(id));
     }
     if (fileSeeds.size) record(graph, graph.traverse([...fileSeeds.keys()], { direction: "in", maxDepth, edgeFilter: (e: GraphEdge) => e.kind === "IMPORTS" || e.kind === "REFERENCES" || e.kind === "IMPORTS_SYMBOL" }), fileSeeds);
   }

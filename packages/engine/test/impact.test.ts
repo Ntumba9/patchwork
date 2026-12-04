@@ -115,3 +115,19 @@ describe("impact analysis", () => {
     expect(r.impacts).toEqual([]);
   });
 });
+
+describe("type-only dependants behind a value dependant of a typed change", () => {
+  it("does not crash and reports the type-only dependant", async () => {
+    const fx = new FixtureRepo();
+    fxs.push(fx);
+    const base = fx.commit("base", {
+      "src/a.ts": `export function isC(o: unknown): boolean {\n  return !!(o && (o as any).effect);\n}\n`,
+      "src/store.ts": `import { isC } from "./a";\nexport function useStore() {\n  return { ok: isC(1) };\n}\n`,
+      "src/types.ts": `import { useStore } from "./store";\nexport type Store = ReturnType<typeof useStore>;\n`,
+    });
+    const head = fx.commit("head", { "src/a.ts": `export function isC(o: unknown): boolean {\n  return !!(o || (o as any).effect);\n}\n` });
+    const report = await analyseImpact(new GitRepo(fx.dir), base, head, { maxDepth: 5 });
+    expect(report.impacts.some((i) => i.path === "src/store.ts")).toBe(true);
+    for (const i of report.impacts) expect(i.chain.length).toBeGreaterThan(0);
+  });
+});
