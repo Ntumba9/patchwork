@@ -30,6 +30,8 @@ export interface WebhookServerConfig {
   analyze?: (change: PullRequestChange) => Promise<void>;
   /** Where to fetch a change's commits from. Defaults to github.com (and headCloneUrl for forks). */
   remoteForChange?: (change: PullRequestChange) => { baseRemote: string; headRemote: string };
+  /** Hard deadline for one analysis, in milliseconds. Default 300000 (5 minutes). */
+  analysisTimeoutMs?: number;
   log?: (line: string) => void;
 }
 
@@ -59,7 +61,7 @@ export async function analyzeChange(config: WebhookServerConfig, change: PullReq
   };
   await fetchCommit(config.repoDir, remotes.baseRemote, change.baseSha, token);
   await fetchCommit(config.repoDir, remotes.headRemote, change.headSha, token);
-  const a = await assess(new GitRepo(config.repoDir), change.baseSha, change.headSha);
+  const a = await assess(new GitRepo(config.repoDir), change.baseSha, change.headSha, { signal: AbortSignal.timeout(config.analysisTimeoutMs ?? 300_000) });
   const body = renderComment(a, change);
   const comment = await config.client.upsertComment(owner, name, change.number, body);
   const check = await config.client.createCheckRun({
@@ -117,14 +119,17 @@ export async function startWebhookServer(config: WebhookServerConfig): Promise<W
     const prev = queues.get(key) ?? Promise.resolve();
     const next = prev
       .then(() => analyze(change))
-      .catch((e) => log(`${analysisKey(change)}: analysis failed: ${(e as Error).message}`))
+      .catch((e) => {
+        // Forget the delivery so a redelivery or the next push retries instead of being dropped as a duplicate.
+        ledger.release(deliveryId, change);
+        log(`${analysisKey(change)}: analysis failed: ${(e as Error).message}`);
+      })
       .finally(() => {
         pending.delete(next);
         if (queues.get(key) === next) queues.delete(key);
       });
     queues.set(key, next);
     pending.add(next);
-    void deliveryId;
   };
 
   const server = createServer(async (req, res) => {

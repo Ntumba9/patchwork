@@ -55,3 +55,12 @@ write** (the comment lives on the issue API), **Checks: write** (the check run).
 - Fork pull requests: fetching the head from the fork's remote with an installation token.
 - Comment permissions on repositories where the app was installed with a subset of permissions.
 - Rate-limit behaviour under real concurrency (the retry logic is tested with synthetic 429s only).
+
+## Reliability behaviour (tested against a fake GitHub API only)
+
+- A 401 from GitHub drops the cached installation token, mints a new one and retries the request once.
+- The check run is looked up by name and head commit and updated if it exists, so a repeated analysis of the same commit does not stack check runs. The comment is already updated in place through its marker.
+- A delivery whose analysis fails is released from the ledger, so GitHub's redelivery (or the next push) runs the analysis instead of being dropped as a duplicate. Successful deliveries stay deduplicated. The ledger is in memory: a restart can repeat one analysis and the in-place comment and check-run updates make that harmless.
+- Each analysis has a deadline (`analysisTimeoutMs`, default 5 minutes) and aborts at the next stage boundary. It cannot interrupt work inside the parser or the type worker (see LIMITATIONS.md).
+
+None of this has run against github.com. Verification status is unchanged: not verified live.

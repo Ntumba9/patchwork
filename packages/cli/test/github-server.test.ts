@@ -98,6 +98,31 @@ describe("GitHub webhook endpoint", () => {
     expect(seen).toHaveLength(1);
   });
 
+  it("analyses a redelivered event again after the first analysis failed", async () => {
+    let calls = 0;
+    const w = await startWebhookServer({
+      webhookSecret: SECRET,
+      repoDir: "/nonexistent",
+      client: {} as never,
+      port: 0,
+      analyze: async () => {
+        calls++;
+        if (calls === 1) throw new Error("github 502");
+      },
+    });
+    servers.push(w);
+    const body = JSON.stringify(payload());
+    expect((await signedPost(w.port, body, { "x-github-delivery": "d-1" })).status).toBe(202);
+    await w.drain();
+    expect((await signedPost(w.port, body, { "x-github-delivery": "d-1" })).status).toBe(202);
+    await w.drain();
+    expect(calls).toBe(2);
+    // after a success the same delivery is a duplicate again
+    await signedPost(w.port, body, { "x-github-delivery": "d-1" });
+    await w.drain();
+    expect(calls).toBe(2);
+  });
+
   it("answers a failing analysis with a logged error, not a crashed server", async () => {
     let calls = 0;
     const logs: string[] = [];

@@ -167,11 +167,50 @@ describe("review comments", () => {
 
 describe("check runs", () => {
   it("posts a completed neutral check run with the summary", async () => {
-    const { fetchImpl, log } = fakeApi({ [TOKEN_ROUTE]: () => json(tokenBody()), "POST /repos/o/r/check-runs": () => json({ id: 99 }, 201) });
+    const { fetchImpl, log } = fakeApi({ [TOKEN_ROUTE]: () => json(tokenBody()), ["GET /repos/o/r/commits/" + "a".repeat(40) + "/check-runs"]: () => json({ check_runs: [] }), "POST /repos/o/r/check-runs": () => json({ id: 99 }, 201) });
     const c = client(fetchImpl);
     const res = await c.createCheckRun({ owner: "o", repo: "r", headSha: "a".repeat(40), name: "patchwork/assessment", title: "t", summary: "s" });
     expect(res.id).toBe(99);
     const req = log.find((l) => l.path === "/repos/o/r/check-runs")!;
     expect(req.body).toMatchObject({ name: "patchwork/assessment", head_sha: "a".repeat(40), status: "completed", conclusion: "neutral", output: { title: "t", summary: "s" } });
+  });
+
+  it("updates the existing check run for the same commit instead of adding a second one", async () => {
+    const sha = "b".repeat(40);
+    const { fetchImpl, log } = fakeApi({
+      [TOKEN_ROUTE]: () => json(tokenBody()),
+      [`GET /repos/o/r/commits/${sha}/check-runs`]: () => json({ check_runs: [{ id: 7, name: "other" }, { id: 8, name: "patchwork/assessment" }] }),
+      "PATCH /repos/o/r/check-runs/8": () => json({ id: 8 }),
+    });
+    const res = await client(fetchImpl).createCheckRun({ owner: "o", repo: "r", headSha: sha, name: "patchwork/assessment", title: "t", summary: "s" });
+    expect(res).toEqual({ id: 8, action: "updated" });
+    expect(log.some((l) => l.method === "POST" && l.path === "/repos/o/r/check-runs")).toBe(false);
+  });
+});
+
+describe("revoked or expired installation token", () => {
+  it("mints a new token and retries once when GitHub answers 401", async () => {
+    let tokens = 0;
+    let first = true;
+    const { fetchImpl, log } = fakeApi({
+      [TOKEN_ROUTE]: () => json({ token: `tok-${++tokens}`, expires_at: new Date(Date.now() + 3600_000).toISOString() }, 201),
+      "GET /repos/o/r/issues/1/comments": () => {
+        if (first) {
+          first = false;
+          return json({ message: "Bad credentials" }, 401);
+        }
+        return json([{ id: 5, body: "x" }]);
+      },
+    });
+    const c = client(fetchImpl);
+    const out = await c.request("GET", "/repos/o/r/issues/1/comments");
+    expect(out).toEqual([{ id: 5, body: "x" }]);
+    expect(tokens).toBe(2);
+    expect(log.filter((l) => l.path.startsWith("/repos/o/r/issues/1/comments")).map((l) => l.auth)).toEqual(["Bearer tok-1", "Bearer tok-2"]);
+  });
+
+  it("gives up after one refresh when the 401 persists", async () => {
+    const { fetchImpl } = fakeApi({ [TOKEN_ROUTE]: () => json(tokenBody(), 201), "GET /repos/o/r/x": () => json({ message: "Bad credentials" }, 401) });
+    await expect(client(fetchImpl).request("GET", "/repos/o/r/x")).rejects.toMatchObject({ status: 401 });
   });
 });

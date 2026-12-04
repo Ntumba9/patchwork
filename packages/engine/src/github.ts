@@ -124,6 +124,14 @@ export class DeliveryLedger {
   private readonly deliveries = new Set<string>();
   private readonly keys = new Set<string>();
   constructor(private readonly limit = 10_000) {}
+  /**
+   * Forget a delivery whose analysis failed, so GitHub's redelivery or the next push is analysed instead of being
+   * dropped as a duplicate of work that never completed.
+   */
+  release(deliveryId: string | undefined, change: PullRequestChange): void {
+    if (deliveryId) this.deliveries.delete(deliveryId);
+    this.keys.delete(analysisKey(change));
+  }
   /** Returns "new" and records it, or the reason it is a repeat. */
   admit(deliveryId: string | undefined, change: PullRequestChange): "new" | "duplicate_delivery" | "duplicate_range" {
     if (deliveryId && this.deliveries.has(deliveryId)) return "duplicate_delivery";

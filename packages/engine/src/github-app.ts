@@ -90,7 +90,16 @@ export class GitHubClient {
    */
   async request(method: string, path: string, body?: unknown): Promise<unknown> {
     const auth = await this.installationToken();
-    return this.requestWithAuth(method, path, body, auth);
+    try {
+      return await this.requestWithAuth(method, path, body, auth);
+    } catch (e) {
+      // A cached token can be revoked or expire early (clock skew, installation change). Mint a fresh one and retry once.
+      if (e instanceof GitHubApiError && e.status === 401) {
+        this.token = undefined;
+        return this.requestWithAuth(method, path, body, await this.installationToken());
+      }
+      throw e;
+    }
   }
 
   private async requestWithAuth(method: string, path: string, body: unknown, auth: string): Promise<unknown> {
@@ -152,16 +161,26 @@ export class GitHubClient {
     return { action: "created", id: created.id };
   }
 
-  /** A completed, advisory (neutral) check run with the assessment summary. */
-  async createCheckRun(input: CheckRunInput): Promise<{ id: number }> {
-    const res = (await this.request("POST", `/repos/${input.owner}/${input.repo}/check-runs`, {
+  /**
+   * A completed, advisory (neutral) check run with the assessment summary. If this app already posted a check run
+   * with the same name for the head commit, it is updated instead of adding a second one.
+   */
+  async createCheckRun(input: CheckRunInput): Promise<{ id: number; action: "created" | "updated" }> {
+    const payload = {
       name: input.name,
       head_sha: input.headSha,
       status: "completed",
       conclusion: "neutral",
       completed_at: new Date().toISOString(),
       output: { title: input.title, summary: input.summary },
-    })) as { id: number };
-    return { id: res.id };
+    };
+    const found = (await this.request("GET", `/repos/${input.owner}/${input.repo}/commits/${input.headSha}/check-runs?check_name=${encodeURIComponent(input.name)}&per_page=100`)) as { check_runs?: { id: number; name?: string }[] } | null;
+    const existing = found?.check_runs?.find((c) => c.name === input.name);
+    if (existing) {
+      await this.request("PATCH", `/repos/${input.owner}/${input.repo}/check-runs/${existing.id}`, payload);
+      return { id: existing.id, action: "updated" };
+    }
+    const res = (await this.request("POST", `/repos/${input.owner}/${input.repo}/check-runs`, payload)) as { id: number };
+    return { id: res.id, action: "created" };
   }
 }
