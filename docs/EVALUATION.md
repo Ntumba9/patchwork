@@ -66,6 +66,17 @@ Three defects were found and fixed this way, each with a regression test:
 
 What this does not show: that PATCHWORK is safe on other projects. After three fixes the suite found nothing more on 21 killed mutants of one small project. Selection also became broader: median 6 test files per mutant, from 1 to 2 before fixes. Seed 2 was run after the fixes and is the only unbiased sample; 9 mutants is too few for a rate.
 
+### Monorepo with path aliases: vuejs/pinia
+
+Pinned at f9b05de. The repository is a pnpm monorepo: `packages/testing` imports `pinia` through a tsconfig `paths` alias that points at the `packages/pinia/src` directory. Baseline: 3 nuxt spec files fail before any mutation (recorded and excluded by the harness); the other 33 pass. Raw output: `bench/real/results/pinia-seed1.json`, `pinia-seed2.json`. Mutated `packages/pinia/src` only, vitest with coverage and typecheck switched off.
+
+- 8 mutants (2 seeds x 4), 5 killed by the suite, 3 survived. 0 test files missed in the 5 killed mutants. In the first mutant, failing files included `packages/testing/src/*.spec.ts`, which reach the changed code only through the alias, so alias and directory-index resolution worked on this project.
+- Selection is broad on pinia's core: median 227 of about 299 tests (22 files). Narrow for leaf code (mapHelpers: 1 file, 10 tests).
+- The per-test metric shows 6 missed failing tests in one mutant. Those tests are in files that were selected; the titles are not enumerated statically (generated titles), so this is a naming artifact, as on ufo, not a missed file.
+- This run found a real crash: when a typed change had a type-only dependant behind a value dependant, impact analysis threw `Cannot read properties of undefined (reading 'node')` and `select` failed. Fixed (a hidden-id filter had truncated the explanation chains), with a regression test that fails on the old code. A selection tool that crashes is worse than a broad one.
+
+Caveats: 8 mutants; only `packages/pinia/src` was mutated; coverage-based ground truth was not used here; one project.
+
 ## Rerunning
 
 ```

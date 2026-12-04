@@ -1,0 +1,121 @@
+{
+ "summary": {
+  "repo": "pinia",
+  "commit": "f9b05def892cc4cdc9743945b207a3a51432b7fe",
+  "seed": 2,
+  "mutants": 4,
+  "killedByFullSuite": 2,
+  "survived": 2,
+  "errors": 0,
+  "fileLevel": {
+   "mutantsWithMissedFile": 0,
+   "totalTestsRunMedian": 227
+  },
+  "fineTests": {
+   "mutantsWithMissedFailingTest": 0,
+   "selectedTestsMedian": 226
+  }
+ },
+ "results": [
+  {
+   "source": "packages/pinia/src/store.ts",
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 22,
+    "selectedTests": 227,
+    "missedFiles": [],
+    "missedFailingTests": 0
+   },
+   "line": 403,
+   "mutation": "flip ===",
+   "before": "ret = fn.apply(this && this.$id === $id ? this : store, args)",
+   "after": "ret = fn.apply(this && this.$id !== $id ? this : store, args)",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "packages/pinia/__tests__/actions.spec.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 22,
+    "selectedTests": 226,
+    "missedFiles": [],
+    "missedFailingTests": 0
+   },
+   "failingTests": 1
+  },
+  {
+   "source": "packages/pinia/src/devtools/plugin.ts",
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 22,
+    "selectedTests": 227,
+    "missedFiles": [],
+    "missedFailingTests": 0
+   },
+   "line": 155,
+   "mutation": "and->or",
+   "before": "if (proxy && proxy._pStores) {",
+   "after": "if (proxy || proxy._pStores) {",
+   "killedByFullSuite": false,
+   "failedFiles": [],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 22,
+    "selectedTests": 209,
+    "missedFiles": [],
+    "missedFailingTests": 0
+   },
+   "failingTests": 0
+  },
+  {
+   "source": "packages/pinia/src/devtools/file-saver.ts",
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 22,
+    "selectedTests": 227,
+    "missedFiles": [],
+    "missedFailingTests": 0
+   },
+   "line": 203,
+   "mutation": "flip !==",
+   "before": "if (typeof url !== 'string') {",
+   "after": "if (typeof url === 'string') {",
+   "killedByFullSuite": false,
+   "failedFiles": [],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 22,
+    "selectedTests": 209,
+    "missedFiles": [],
+    "missedFailingTests": 0
+   },
+   "failingTests": 0
+  },
+  {
+   "source": "packages/pinia/src/mapHelpers.ts",
+   "file": {
+    "mode": "targeted",
+    "selectedFiles": 1,
+    "selectedTests": 10,
+    "missedFiles": [],
+    "missedFailingTests": 0
+   },
+   "line": 108,
+   "mutation": "bump number",
+   "before": "stores = stores[0]",
+   "after": "stores = stores[1]",
+   "killedByFullSuite": true,
+   "failedFiles": [
+    "packages/pinia/__tests__/mapHelpers.spec.ts"
+   ],
+   "fineTests": {
+    "mode": "targeted",
+    "selectedFiles": 1,
+    "selectedTests": 2,
+    "missedFiles": [],
+    "missedFailingTests": 0
+   },
+   "failingTests": 1
+  }
+ ]
+}
