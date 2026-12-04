@@ -142,6 +142,52 @@ describe("test selection", () => {
     for (const s of r.selected.filter((x) => x.path === "tests/test_comp.py" && x.reason === "by-file")) expect(s.confidence).toBe("INFERRED");
   });
 
+  it("selects only tests that use a changed pytest fixture, directly, through another fixture, or through usefixtures", async () => {
+    const fx = new FixtureRepo();
+    fxs.push(fx);
+    const files = {
+      "pkg/__init__.py": "",
+      "pkg/lib.py": "def f():\n    return 1\n",
+      "t/conftest.py": "import pytest\n\n@pytest.fixture\ndef db():\n    return 1\n\n@pytest.fixture\ndef session(db):\n    return db\n\n@pytest.fixture\ndef other():\n    return 2\n",
+      "t/test_x.py": "import pytest\n\ndef test_direct(db):\n    pass\n\ndef test_transitive(session):\n    pass\n\n@pytest.mark.usefixtures('db')\ndef test_marked():\n    pass\n\ndef test_unrelated(other):\n    pass\n\ndef test_plain():\n    pass\n",
+      "u/conftest.py": "import pytest\n\n@pytest.fixture\ndef db():\n    return 9\n",
+      "u/test_y.py": "def test_elsewhere(db):\n    pass\n",
+    };
+    const base = fx.commit("base", files);
+    const head = fx.commit("head", { ...files, "t/conftest.py": files["t/conftest.py"].replace("def db():\n    return 1", "def db():\n    return 3") });
+    const r = await selectTests(new GitRepo(fx.dir), base, head, { fineFixtures: true });
+    const x = r.selected.find((s) => s.path === "t/test_x.py")!;
+    expect(x.allTests).toBe(false);
+    expect([...x.tests].sort()).toEqual(["test_direct", "test_marked", "test_transitive"]);
+    expect(r.selected.some((s) => s.path === "u/test_y.py")).toBe(false);
+  });
+
+  it("by default a changed conftest fixture still selects every test beneath it", async () => {
+    const fx = new FixtureRepo();
+    fxs.push(fx);
+    const files = {
+      "t/conftest.py": "import pytest\n\n@pytest.fixture\ndef db():\n    return 1\n",
+      "t/test_a.py": "def test_one(db):\n    pass\n\ndef test_two():\n    pass\n",
+    };
+    const base = fx.commit("base", files);
+    const head = fx.commit("head", { ...files, "t/conftest.py": files["t/conftest.py"].replace("return 1", "return 2") });
+    const r = await selectTests(new GitRepo(fx.dir), base, head);
+    expect(r.selected.find((s) => s.path === "t/test_a.py")).toMatchObject({ allTests: true });
+  });
+
+  it("selects every test in scope for a changed autouse fixture", async () => {
+    const fx = new FixtureRepo();
+    fxs.push(fx);
+    const files = {
+      "t/conftest.py": "import pytest\n\n@pytest.fixture(autouse=True)\ndef setup():\n    return 1\n",
+      "t/test_a.py": "def test_one():\n    pass\n\ndef test_two():\n    pass\n",
+    };
+    const base = fx.commit("base", files);
+    const head = fx.commit("head", { ...files, "t/conftest.py": files["t/conftest.py"].replace("return 1", "return 2") });
+    const r = await selectTests(new GitRepo(fx.dir), base, head, { fineFixtures: true });
+    expect(r.selected.find((s) => s.path === "t/test_a.py")).toMatchObject({ allTests: true });
+  });
+
   it("selects by file when the graph cannot follow instance calls", async () => {
     const r = await scenario({ "src/klass.ts": `export class K {\n  run() { return 2; }\n}\n` }, { types: "off" });
     expect(r.selected.map((s) => s.path)).toEqual(["tests/klass.test.ts"]);

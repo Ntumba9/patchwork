@@ -20,6 +20,12 @@ export interface SelectOptions {
   types?: "auto" | "off";
   /** Cooperative cancellation: checked between stages. Aborted runs throw CancelledError. */
   signal?: AbortSignal;
+  /**
+   * Off by default. When a conftest.py change only edits fixture functions, select the tests that use those fixtures
+   * (directly, through other fixtures, usefixtures, autouse) instead of every test beneath the conftest. Not yet
+   * validated on real projects; plugins and fixture overrides that name matching cannot see are why it is opt-in.
+   */
+  fineFixtures?: boolean;
 }
 
 export type SelectionReason = "changed" | "support-file" | "depends" | "fixture" | "by-file";
@@ -78,7 +84,7 @@ function symbolOfNode(id: string): string | undefined {
 export async function selectTests(repo: GitRepo, baseRev: string, headRev: string, options: SelectOptions = {}): Promise<SelectionReport> {
   const maxDepth = options.maxDepth ?? 10;
   const run = await runImpact(repo, baseRev, headRev, { maxDepth, ...(options.cache ? { cache: options.cache } : {}), ...(options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {}), ...(options.maxFiles ? { maxFiles: options.maxFiles } : {}), ...(options.types ? { types: options.types } : {}), ...(options.signal ? { signal: options.signal } : {}) });
-  return selectFromRun(run, maxDepth);
+  return selectFromRun(run, maxDepth, { fineFixtures: options.fineFixtures === true });
 }
 
 /** Rules that make a targeted run unsafe to recommend. Each reason names what changed. */
@@ -106,7 +112,7 @@ function fullSuiteReasons(run: ImpactRun): string[] {
 }
 
 /** Selection from an impact run that already exists, so the analysis is not repeated. */
-export function selectFromRun(run: ImpactRun, maxDepth = 10): SelectionReport {
+export function selectFromRun(run: ImpactRun, maxDepth = 10, opts: { fineFixtures?: boolean } = {}): SelectionReport {
   const { report, diff, headSnap, headGraph, baseGraph } = run;
   const discovery = discoverTests(headSnap);
   const mapping = mapTests(headGraph, discovery);
@@ -167,6 +173,14 @@ export function selectFromRun(run: ImpactRun, maxDepth = 10): SelectionReport {
     } else if (supportSet.has(f.path) && f.language === "python") {
       const dir = f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/") + 1) : "";
       const isConftest = /(^|\/)conftest\.py$/.test(f.path);
+      // A conftest whose only changes are edits to fixture functions is handled precisely in step 3. Anything else
+      // (hooks, module-level code, deleted or unparsed content) can affect every test beneath it.
+      const conftestSeeds = report.seeds.filter((x) => x.path === f.path);
+      const rec = headSnap.files.find((x) => x.path === f.path);
+      const fixtureOnly =
+        opts.fineFixtures === true && isConftest && f.symbolAnalysis === "done" && conftestSeeds.length > 0 &&
+        conftestSeeds.every((x) => x.change !== "deleted" && x.change !== "module_level" && x.kind === "function" && (rec?.facts?.symbols.find((y) => y.qualifiedName === x.symbol)?.decorators ?? []).some((d) => /(^|\.)fixture\b/.test(d)));
+      if (fixtureOnly) continue;
       for (const t of discovery.files) {
         if (t.language !== "python" || !t.path.startsWith(dir)) continue;
         if (isConftest) add({ path: t.path, reason: "support-file", depth: 0, allTests: true, tests: allNames(t), because: `${f.path} changed and applies to every test beneath ${dir || "the repository root"}`, confidence: "CONFIRMED", chain: [] });
@@ -174,19 +188,62 @@ export function selectFromRun(run: ImpactRun, maxDepth = 10): SelectionReport {
     }
   }
 
-  // 3. Tests that use a changed pytest fixture.
-  for (const s of report.seeds) {
-    if (!s.symbol || s.change === "deleted") continue;
-    const rec = headSnap.files.find((x) => x.path === s.path);
-    const sym = rec?.facts?.symbols.find((x) => x.qualifiedName === s.symbol);
-    if (!sym || !(sym.decorators ?? []).some((d) => /(^|\.)fixture\b/.test(d)) || s.kind !== "function") continue;
-    const dir = /(^|\/)conftest\.py$/.test(s.path) ? s.path.slice(0, s.path.lastIndexOf("/") + 1) : null;
+  // 3. Tests that use a changed pytest fixture, directly, through another fixture that uses it, through
+  // `usefixtures`, or because the fixture is autouse. Fixtures are matched by name within their visibility scope
+  // (a conftest.py directory, or the defining file). Overrides are not resolved, so a same-named fixture elsewhere in
+  // scope may select a test that does not use the changed one: that over-selects, it never under-selects.
+  interface Fixture { name: string; path: string; scopeDir: string | null; params: string[]; autouse: boolean; symbol: string }
+  const fixtures: Fixture[] = [];
+  for (const rec of headSnap.files) {
+    if (rec.language !== "python" || !rec.facts) continue;
+    for (const sym of rec.facts.symbols) {
+      const dec = (sym.decorators ?? []).find((d) => /(^|\.)fixture\b/.test(d));
+      if (!dec || sym.kind !== "function") continue;
+      const renamed = /\bname\s*=\s*['"]([A-Za-z_]\w*)['"]/.exec(dec)?.[1];
+      fixtures.push({
+        name: renamed ?? sym.name,
+        path: rec.path,
+        scopeDir: /(^|\/)conftest\.py$/.test(rec.path) ? rec.path.slice(0, rec.path.lastIndexOf("/") + 1) : null,
+        params: (sym.params ?? []).map((p) => p.name),
+        autouse: /\bautouse\s*=\s*True\b/.test(dec),
+        symbol: sym.qualifiedName,
+      });
+    }
+  }
+  const visibleTo = (fx: Fixture, testPath: string) => (fx.scopeDir === null ? testPath === fx.path : testPath.startsWith(fx.scopeDir));
+  const overlaps = (a: Fixture, b: Fixture) =>
+    a.scopeDir === null ? visibleTo(b, a.path) : b.scopeDir === null ? visibleTo(a, b.path) : a.scopeDir.startsWith(b.scopeDir!) || b.scopeDir.startsWith(a.scopeDir);
+  const changedFixtures = fixtures.filter((f) => report.seeds.some((s) => s.change !== "deleted" && s.kind === "function" && s.path === f.path && s.symbol === f.symbol));
+  if (changedFixtures.length) {
+    const affected = new Map<Fixture, { direct: boolean; via: string }>(changedFixtures.map((f) => [f, { direct: true, via: `changed fixture ${f.name} (${f.path})` }]));
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const f of fixtures) {
+        if (affected.has(f)) continue;
+        const dep = [...affected.keys()].find((a) => f.params.includes(a.name) && overlaps(a, f));
+        if (dep) {
+          affected.set(f, { direct: false, via: `fixture ${f.name} (${f.path}) uses ${dep.name}, which ${affected.get(dep)!.via.startsWith("changed") ? "changed" : "depends on a changed fixture"}` });
+          grew = true;
+        }
+      }
+    }
     for (const t of discovery.files) {
       if (t.language !== "python") continue;
-      if (dir === null ? t.path !== s.path : !t.path.startsWith(dir)) continue;
       const trec = headSnap.files.find((x) => x.path === t.path);
-      const users = t.tests.filter((tt) => (trec?.facts?.symbols.find((x) => x.id === tt.symbol)?.params ?? []).some((p) => p.name === sym.name));
-      if (users.length) add({ path: t.path, reason: "fixture", depth: 1, allTests: users.length === t.tests.length, tests: users.map((u) => u.name), because: `uses changed fixture ${sym.name} (${s.path})`, confidence: "CONFIRMED", chain: [] });
+      for (const [fx, info] of affected) {
+        if (!visibleTo(fx, t.path)) continue;
+        if (fx.autouse) {
+          add({ path: t.path, reason: "fixture", depth: 1, allTests: true, tests: allNames(t), because: `autouse fixture ${fx.name} (${fx.path}) applies to every test here; ${info.via}`, confidence: "INFERRED", chain: [] });
+          continue;
+        }
+        const users = t.tests.filter((tt) => {
+          const sym = trec?.facts?.symbols.find((x) => x.id === tt.symbol);
+          const viaParam = (sym?.params ?? []).some((p) => p.name === fx.name);
+          const viaMark = (sym?.decorators ?? []).some((d) => /usefixtures/.test(d) && new RegExp(`['"]${fx.name}['"]`).test(d));
+          return viaParam || viaMark;
+        });
+        if (users.length) add({ path: t.path, reason: "fixture", depth: info.direct ? 1 : 2, allTests: users.length === t.tests.length, tests: users.map((u) => u.name), because: info.direct ? `uses changed fixture ${fx.name} (${fx.path})` : `uses fixture ${fx.name}: ${info.via}`, confidence: info.direct ? "CONFIRMED" : "INFERRED", chain: [] });
+      }
     }
   }
 

@@ -11,7 +11,7 @@ const USAGE = `patchwork <command> [options]
   graph <repo> [--rev HEAD] [--json] [--cache file]          build the dependency graph: stats, cycles, unresolved imports
   impact <repo> --base <rev> --head <rev> [--depth 5] [--json] [--cache file] [--no-types] [--timeout-ms N] [--max-files N]   what a change affects, with the path that explains each item
   tests <repo> [--rev HEAD] [--json] [--cache file]   discover tests and map them to the code they use
-  select <repo> --base <rev> --head <rev> [--depth 10] [--json] [--paths] [--cache file] [--no-types] [--timeout-ms N] [--max-files N]   tests to run for a change, with reasons and gaps
+  select <repo> --base <rev> --head <rev> [--depth 10] [--json] [--paths] [--cache file] [--no-types] [--fine-fixtures] [--timeout-ms N] [--max-files N]   tests to run for a change, with reasons and gaps
   serve <repo> [--port 7420] [--host 127.0.0.1] [--history file.json]   local developer interface
   github-serve   GitHub App webhook endpoint (env: PATCHWORK_GITHUB_APP_ID, PATCHWORK_GITHUB_INSTALLATION_ID, PATCHWORK_GITHUB_WEBHOOK_SECRET, PATCHWORK_GITHUB_REPO_DIR, key via PATCHWORK_GITHUB_PRIVATE_KEY or ..._PATH)
   pr-comment <repo> --event payload.json [--signature sha256=..  --secret-env VAR]   render the comment for a pull_request webhook payload (no network)
@@ -33,7 +33,7 @@ async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
-    options: { rev: { type: "string" }, base: { type: "string" }, head: { type: "string" }, json: { type: "boolean" }, reverse: { type: "boolean" }, cache: { type: "string" }, depth: { type: "string" }, paths: { type: "boolean" }, event: { type: "string" }, signature: { type: "string" }, "secret-env": { type: "string" }, port: { type: "string" }, host: { type: "string" }, history: { type: "string" }, "no-types": { type: "boolean" }, "timeout-ms": { type: "string" }, "max-files": { type: "string" } },
+    options: { rev: { type: "string" }, base: { type: "string" }, head: { type: "string" }, json: { type: "boolean" }, reverse: { type: "boolean" }, cache: { type: "string" }, depth: { type: "string" }, paths: { type: "boolean" }, event: { type: "string" }, signature: { type: "string" }, "secret-env": { type: "string" }, port: { type: "string" }, host: { type: "string" }, history: { type: "string" }, "no-types": { type: "boolean" }, "timeout-ms": { type: "string" }, "max-files": { type: "string" }, "fine-fixtures": { type: "boolean" } },
   });
   const dir = positionals[0];
   if (!dir && command !== "github-serve") {
@@ -221,7 +221,7 @@ async function run(command: string, repo: GitRepo | undefined, values: Record<st
       process.stderr.write("--depth must be a positive integer\n");
       return 2;
     }
-    const r = await selectTests(repo, String(values.base), String(values.head), { maxDepth: depth, ...snapshotOptions, ...(values["no-types"] ? { types: "off" as const } : {}), ...(values["timeout-ms"] ? { signal: AbortSignal.timeout(Number(values["timeout-ms"])) } : {}), ...(values["max-files"] ? { maxFiles: Number(values["max-files"]) } : {}) });
+    const r = await selectTests(repo, String(values.base), String(values.head), { maxDepth: depth, ...snapshotOptions, ...(values["no-types"] ? { types: "off" as const } : {}), ...(values["fine-fixtures"] ? { fineFixtures: true } : {}), ...(values["timeout-ms"] ? { signal: AbortSignal.timeout(Number(values["timeout-ms"])) } : {}), ...(values["max-files"] ? { maxFiles: Number(values["max-files"]) } : {}) });
     if (values.paths) {
       process.stdout.write(r.selected.map((s) => s.path).join("\n") + (r.selected.length ? "\n" : ""));
       return 0;
