@@ -140,3 +140,24 @@ Findings:
 - The dependency depth factor still reaches its cap (depth 6 or more) in 21 percent of windows overall and 33 percent of the five-commit windows. It has not been rescaled.
 - No window reached CRITICAL. The public interface, database schema and dependency factors are zero in more than 80 percent of windows, because these repositories rarely change those things in 20 to 40 commits. Those factors are therefore barely exercised by this data.
 - **The weights are still not calibrated.** Calibration needs outcome data: which changes caused a failure. These repositories have none, and inventing it would be a fake metric. The score is an explained ordering of change size and exposure. It is not a probability of failure. The rescale improves the ordering. It does not make the thresholds meaningful.
+
+## Profile on a real repository (unjs/ufo)
+
+Measured on 2 CPUs, Node 22, ufo pinned at f06c800 (39 files in the tree), range HEAD~10..HEAD, 3 repetitions. Raw output: `bench/real/results/perf-ufo.json`. Stage split: `node bench/profile-stages.mjs <repo>`.
+
+| Measurement | Result |
+| --- | --- |
+| `assess`, no cache, median | 2471 ms, peak RSS 422 MB |
+| `assess`, warm cache, median | 2371 ms, peak RSS 424 MB |
+| Snapshot | about 150 ms |
+| Graph, type checker on | about 1150 ms, of which type resolution about 820 ms |
+| Graph, type checker off | about 11 ms |
+| 4 concurrent `assess` vs 1 | 7118 ms vs 1396 ms |
+
+Findings:
+
+- The TypeScript checker is about 70 percent of graph construction, even on a 39-file repository. Without it the graph takes about 11 ms.
+- The facts cache hit rate was 100 percent when warm, but it saved only about 100 ms (4 percent), because the cost is the type pass and test selection, which the cache does not cover. A warm cache is not a meaningful speedup on this repository.
+- Four concurrent analyses took about 5 times as long as one, on 2 CPUs: no gain from concurrency here.
+- Peak RSS of about 420 MB for a 39-file repository is mostly the checker and Node baseline. This was not broken down further.
+- Not done: a larger real repository profile (the earlier zod measurements predate type resolution), a CPU profile inside the checker, and any optimisation. An incremental graph and caching type results are the obvious candidates, and neither is implemented.

@@ -1,0 +1,106 @@
+{
+  "methodology": {
+    "measured": "every number comes from this run; no carried-over or estimated figures",
+    "repetitions": 3,
+    "warmup": "one unmeasured run fills the cache before warm-cache repetitions; cold-cache repetitions delete the cache file first",
+    "p95": "nearest-rank over the repetition set; with small rep counts it is close to the max",
+    "peakRss": "ru_maxrss of the node child, reported by python resource; the largest of the repetitions",
+    "stageTimings": "in-process API calls on the same machine, single run each (not repeated)",
+    "concurrency": "wall time of 4 concurrent in-process assess calls versus 1, same repository, no cache",
+    "generatedRepos": "synthetic TS modules with linear plus skip dependencies (i-1, i-7, i-31); structure, not real-world code"
+  },
+  "node": "v22.23.5",
+  "cpus": 2,
+  "date": "2026-12-04T11:40:08.209Z",
+  "results": [
+    {
+      "name": "/home/sandbox/corp/ufo",
+      "filesInTree": 39,
+      "range": "HEAD~10..HEAD",
+      "repetitions": 3,
+      "assessNoCache": {
+        "runs": [
+          {
+            "ms": 2534,
+            "peakRssMb": 419,
+            "exit": 0
+          },
+          {
+            "ms": 2425,
+            "peakRssMb": 410,
+            "exit": 0
+          },
+          {
+            "ms": 2471,
+            "peakRssMb": 422,
+            "exit": 0
+          }
+        ],
+        "medianMs": 2471,
+        "p95Ms": 2534,
+        "peakRssMb": 422
+      },
+      "assessCacheCold": {
+        "runs": [
+          {
+            "ms": 2510,
+            "peakRssMb": 419,
+            "exit": 0
+          },
+          {
+            "ms": 2417,
+            "peakRssMb": 427,
+            "exit": 0
+          },
+          {
+            "ms": 2298,
+            "peakRssMb": 431,
+            "exit": 0
+          }
+        ],
+        "medianMs": 2417,
+        "p95Ms": 2510,
+        "peakRssMb": 431
+      },
+      "assessCacheWarm": {
+        "runs": [
+          {
+            "ms": 2399,
+            "peakRssMb": 423,
+            "exit": 0
+          },
+          {
+            "ms": 2371,
+            "peakRssMb": 424,
+            "exit": 0
+          },
+          {
+            "ms": 2353,
+            "peakRssMb": 422,
+            "exit": 0
+          }
+        ],
+        "medianMs": 2371,
+        "p95Ms": 2399,
+        "peakRssMb": 424
+      },
+      "stageTimings": {
+        "snapshotMs": 154,
+        "graphConstructionMs": 1081,
+        "impactAnalysisMs": 1607,
+        "testSelectionMs": 1364,
+        "cache": {
+          "coldMisses": 21,
+          "warmHits": 21,
+          "warmHitRate": 1
+        },
+        "impactItems": 0
+      },
+      "concurrent": {
+        "concurrent": 4,
+        "singleMs": 1396,
+        "allMs": 7118
+      }
+    }
+  ]
+}
