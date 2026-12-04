@@ -72,3 +72,11 @@ python3 bench/real/eval_python.py bench/real/cases.json /tmp/out.json
 ```
 
 `cases.json` refers to commits by short hash relative to the clone, so a full clone is needed. Runs take about 6 seconds per commit.
+
+## Risk score: what can and cannot be said
+
+The score has no outcome labels behind it. The real-repository work here (click commits, ufo mutants) measures test selection, not whether a change caused a failure, and a mutant killed by the test suite is not the same event as a production regression. Scoring 24 mutants against kill status would give a number that looks like calibration and is not, so it was not done. The weights and thresholds stay uncalibrated, as `docs/BENCHMARKS.md` already says. What is measured is the spread of scores over real history (see "Risk score spread"). Calibrating it needs a corpus of changes labelled by outcome, for example reverted commits or commits linked to a later fix, which is outstanding.
+
+## Packaging check (run locally, not in CI)
+
+`npm pack` of both packages, installed into an empty directory, then `patchwork assess` on ufo: works, and the tarball contains `python/ast_helper.py`. `npm audit --omit=dev` reports 0 vulnerabilities. The CI benchmark smoke command (`node bench/perf.mjs --generated 50 --reps 1`) exits 0 locally. The GitHub Actions workflow itself was not run (no CI runs were allowed), so its behaviour on the hosted runner is unverified.
