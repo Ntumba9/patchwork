@@ -122,6 +122,26 @@ describe("test selection", () => {
     expect(r.additionalTesting.join(" ")).toContain("lonely");
   });
 
+  it("selects tests that import a file whose changed function no test reaches at symbol level (real-repo regression)", async () => {
+    // Shape found in click: tests import the module and call through a dispatcher, so no edge reaches the changed helper.
+    const fx = new FixtureRepo();
+    fxs.push(fx);
+    const files = {
+      "pkg/__init__.py": "",
+      "pkg/comp.py": "def _helper(x):\n    return x[0]\n\ndef public(x):\n    return _helper(x)\n",
+      "pkg/other.py": "def unrelated():\n    return 1\n",
+      "tests/test_comp.py": "import pkg.comp\nfrom pkg.comp import public\n\ndef test_one():\n    assert pkg.comp.__name__\n",
+      "tests/test_other.py": "from pkg.other import unrelated\n\ndef test_other():\n    assert unrelated() == 1\n",
+    };
+    const base = fx.commit("base", files);
+    const head = fx.commit("head", { ...files, "pkg/comp.py": files["pkg/comp.py"].replace("return x[0]", "return x[0] if x else None") });
+    const r = await selectTests(new GitRepo(fx.dir), base, head);
+    const paths = r.selected.map((s) => s.path);
+    expect(paths).toContain("tests/test_comp.py");
+    expect(paths).not.toContain("tests/test_other.py");
+    for (const s of r.selected.filter((x) => x.path === "tests/test_comp.py" && x.reason === "by-file")) expect(s.confidence).toBe("INFERRED");
+  });
+
   it("selects by file when the graph cannot follow instance calls", async () => {
     const r = await scenario({ "src/klass.ts": `export class K {\n  run() { return 2; }\n}\n` }, { types: "off" });
     expect(r.selected.map((s) => s.path)).toEqual(["tests/klass.test.ts"]);

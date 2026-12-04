@@ -1,0 +1,77 @@
+[
+ {
+  "name": "click-8.1",
+  "repo": "~/corp/click",
+  "src_prefix": "src/",
+  "src_dir": "src",
+  "pythonpath": [
+   "src"
+  ],
+  "commits": [
+   {
+    "base": "874ca2b~1",
+    "head": "874ca2b"
+   },
+   {
+    "base": "3c1529e~1",
+    "head": "3c1529e"
+   },
+   {
+    "base": "d9db70c~1",
+    "head": "d9db70c"
+   },
+   {
+    "base": "d69d210~1",
+    "head": "d69d210"
+   },
+   {
+    "base": "af2da1e~1",
+    "head": "af2da1e"
+   },
+   {
+    "base": "bb6a872~1",
+    "head": "bb6a872"
+   },
+   {
+    "base": "3793f5b~1",
+    "head": "3793f5b"
+   },
+   {
+    "base": "20280d4~1",
+    "head": "20280d4"
+   },
+   {
+    "base": "56b15be~1",
+    "head": "56b15be"
+   },
+   {
+    "base": "63c1716~1",
+    "head": "63c1716"
+   },
+   {
+    "base": "449d38f~1",
+    "head": "449d38f"
+   },
+   {
+    "base": "d17dbc2~1",
+    "head": "d17dbc2"
+   },
+   {
+    "base": "3d873a3~1",
+    "head": "3d873a3"
+   },
+   {
+    "base": "4cf7c6c~1",
+    "head": "4cf7c6c"
+   },
+   {
+    "base": "ecb9983~1",
+    "head": "ecb9983"
+   },
+   {
+    "base": "daca3cf~1",
+    "head": "daca3cf"
+   }
+  ]
+ }
+]

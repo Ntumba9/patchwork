@@ -234,6 +234,38 @@ export function selectFromRun(run: ImpactRun, maxDepth = 10): SelectionReport {
     if (wideSet.has(s.path) && [...picked.values()].some((p) => p.reason === "by-file")) continue;
     uncovered.push({ role: "changed", path: s.path, ...(s.symbol ? { symbol: s.symbol } : {}), detail: s.symbol ? `${s.symbol} (${s.change.replace("_", " ")})` : `module-level code (${s.change.replace("_", " ")})` });
   }
+  // 5b. A changed component for which no test impact was counted. Either no test reaches it, or tests only import it
+  // and the graph found no use (module attribute access, dispatch through another object). Dropping those tests would
+  // silently exclude them while dependency information is uncertain, so tests that import the changed file are
+  // selected by file as INFERRED. Found on a real repository (click, completion fix: 7 tests executed the changed
+  // lines, 0 were selected).
+  for (const s of report.seeds) {
+    if (testPaths.has(s.path) || supportSet.has(s.path) || s.change === "deleted") continue;
+    const reachedByTest = report.impacts.some((i) => testsByPath.has(i.path) && i.chain.some((st) => st.from === s.node || st.to === s.node));
+    if (reachedByTest) continue;
+    const fnode = fileId(s.path);
+    const graph = headGraph.nodes.has(fnode) ? headGraph : baseGraph;
+    if (!graph.nodes.has(fnode)) continue;
+    // direct importers first: the closest evidence; widen to transitive importers only when no test imports the file
+    let hits = graph.traverse([fnode], { direction: "in", maxDepth: 1, edgeFilter: FILE_EDGES });
+    if (![...hits.keys()].some((id) => testsByPath.has(pathOfNode(id)))) hits = graph.traverse([fnode], { direction: "in", maxDepth, edgeFilter: FILE_EDGES });
+    const what = s.symbol ?? "module-level code";
+    let found = 0;
+    for (const [id, hit] of hits) {
+      const p = pathOfNode(id);
+      const t = testsByPath.get(p);
+      if (!t) continue;
+      const edges = graph.explain(hits, id);
+      const chain: ImpactStep[] = [...edges].reverse().map((e) => ({ from: e.from, to: e.to, kind: e.kind, rule: e.rule, confidence: e.confidence, evidence: e.evidence.map((x) => ({ path: x.path, line: x.line })) }));
+      add({ path: p, reason: "by-file", depth: hit.depth, allTests: true, tests: allNames(t), because: `${what} changed in ${s.path} and no test use of it was found; this test depends on the file`, confidence: "INFERRED", chain });
+      found++;
+    }
+    if (found > 0) {
+      notes.push(`${what} in ${s.path}: no test use was found at symbol level; ${found} test file(s) that depend on the file are selected by file (inferred)`);
+      const k = uncovered.findIndex((u) => u.role === "changed" && u.path === s.path && u.symbol === s.symbol);
+      if (k >= 0) uncovered.splice(k, 1);
+    }
+  }
   for (const i of report.impacts) {
     if (i.level !== "direct" || !i.symbol || testPaths.has(i.path) || supportSet.has(i.path)) continue;
     if (reaches(headGraph, i.node)) continue;

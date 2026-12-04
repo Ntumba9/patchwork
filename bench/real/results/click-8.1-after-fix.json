@@ -1,0 +1,618 @@
+[
+ {
+  "case": "click-8.1",
+  "base": "874ca2b~1",
+  "head": "874ca2b",
+  "subject": "release version 8.1.7",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 1,
+   "testFiles": 20,
+   "selectedFiles": 18,
+   "totalTests": 315,
+   "selectedTests": 313,
+   "fileReduction": 0.1
+  },
+  "changedSourceFiles": [
+   "src/click/__init__.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/click/__init__.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 18,
+   "tests": 313
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 18,
+  "falsePositiveTests": 313,
+  "totalTests": 315
+ },
+ {
+  "case": "click-8.1",
+  "base": "3c1529e~1",
+  "head": "3c1529e",
+  "subject": "add back semicolons in fish script",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 1,
+   "testFiles": 20,
+   "selectedFiles": 1,
+   "totalTests": 315,
+   "selectedTests": 3,
+   "fileReduction": 0.95
+  },
+  "changedSourceFiles": [
+   "src/click/shell_completion.py"
+  ],
+  "groundTruth": "coverage",
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 1,
+   "tests": 3
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 1,
+  "falsePositiveTests": 3,
+  "totalTests": 315
+ },
+ {
+  "case": "click-8.1",
+  "base": "d9db70c~1",
+  "head": "d9db70c",
+  "subject": "bash version support shows warning instead of error",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 1,
+   "testFiles": 20,
+   "selectedFiles": 1,
+   "totalTests": 315,
+   "selectedTests": 30,
+   "fileReduction": 0.95
+  },
+  "changedSourceFiles": [
+   "src/click/shell_completion.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/click/shell_completion.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 1,
+   "tests": 30
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 1,
+  "falsePositiveTests": 30,
+  "totalTests": 315
+ },
+ {
+  "case": "click-8.1",
+  "base": "d69d210~1",
+  "head": "d69d210",
+  "subject": "fix flake8 finding",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 0,
+   "testFiles": 20,
+   "selectedFiles": 0,
+   "totalTests": 315,
+   "selectedTests": 0,
+   "fileReduction": 1
+  },
+  "changedSourceFiles": [
+   "src/click/_compat.py"
+  ],
+  "groundTruth": "coverage",
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 0,
+   "tests": 0
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 0,
+  "falsePositiveTests": 0,
+  "totalTests": 315
+ },
+ {
+  "case": "click-8.1",
+  "base": "af2da1e~1",
+  "head": "af2da1e",
+  "subject": "Fix incorrect passing of flags to re.sub",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 1,
+   "testFiles": 20,
+   "selectedFiles": 18,
+   "totalTests": 315,
+   "selectedTests": 313,
+   "fileReduction": 0.1
+  },
+  "changedSourceFiles": [
+   "src/click/shell_completion.py"
+  ],
+  "groundTruth": "coverage",
+  "truth": {
+   "tests": 1,
+   "files": 1
+  },
+  "selected": {
+   "files": 18,
+   "tests": 313
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 17,
+  "falsePositiveTests": 312,
+  "totalTests": 315
+ },
+ {
+  "case": "click-8.1",
+  "base": "bb6a872~1",
+  "head": "bb6a872",
+  "subject": "start version 8.1.7",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 1,
+   "testFiles": 20,
+   "selectedFiles": 18,
+   "totalTests": 315,
+   "selectedTests": 313,
+   "fileReduction": 0.1
+  },
+  "changedSourceFiles": [
+   "src/click/__init__.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/click/__init__.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 18,
+   "tests": 313
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 18,
+  "falsePositiveTests": 313,
+  "totalTests": 315
+ },
+ {
+  "case": "click-8.1",
+  "base": "3793f5b~1",
+  "head": "3793f5b",
+  "subject": "release version 8.1.6",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 1,
+   "testFiles": 20,
+   "selectedFiles": 18,
+   "totalTests": 315,
+   "selectedTests": 313,
+   "fileReduction": 0.1
+  },
+  "changedSourceFiles": [
+   "src/click/__init__.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/click/__init__.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 18,
+   "tests": 313
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 18,
+  "falsePositiveTests": 313,
+  "totalTests": 315
+ },
+ {
+  "case": "click-8.1",
+  "base": "20280d4~1",
+  "head": "20280d4",
+  "subject": "fix `group` overload with `cls` arg",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 2,
+   "testFiles": 20,
+   "selectedFiles": 9,
+   "totalTests": 315,
+   "selectedTests": 39,
+   "fileReduction": 0.55
+  },
+  "changedSourceFiles": [
+   "src/click/decorators.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/click/decorators.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 9,
+   "tests": 39
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 9,
+  "falsePositiveTests": 39,
+  "totalTests": 315
+ },
+ {
+  "case": "click-8.1",
+  "base": "56b15be~1",
+  "head": "56b15be",
+  "subject": "start version 8.1.6",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 1,
+   "testFiles": 20,
+   "selectedFiles": 18,
+   "totalTests": 315,
+   "selectedTests": 313,
+   "fileReduction": 0.1
+  },
+  "changedSourceFiles": [
+   "src/click/__init__.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/click/__init__.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 18,
+   "tests": 313
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 18,
+  "falsePositiveTests": 313,
+  "totalTests": 315
+ },
+ {
+  "case": "click-8.1",
+  "base": "63c1716~1",
+  "head": "63c1716",
+  "subject": "release version 8.1.5",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 1,
+   "testFiles": 20,
+   "selectedFiles": 18,
+   "totalTests": 315,
+   "selectedTests": 313,
+   "fileReduction": 0.1
+  },
+  "changedSourceFiles": [
+   "src/click/__init__.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/click/__init__.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 18,
+   "tests": 313
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 18,
+  "falsePositiveTests": 313,
+  "totalTests": 315
+ },
+ {
+  "case": "click-8.1",
+  "base": "449d38f~1",
+  "head": "449d38f",
+  "subject": "Fix types, introduce type tests (#2562)",
+  "mode": "full",
+  "reasons": [
+   "setup.cfg changed: manifest changes cannot be traced through the dependency graph",
+   "tox.ini changed: build, test or runtime configuration affects every test"
+  ],
+  "summary": {
+   "seeds": 20,
+   "testFiles": 20,
+   "selectedFiles": 14,
+   "totalTests": 315,
+   "selectedTests": 174,
+   "fileReduction": 0.3
+  },
+  "changedSourceFiles": [
+   "src/click/decorators.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/click/decorators.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 14,
+   "tests": 174
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 14,
+  "falsePositiveTests": 174,
+  "totalTests": 315
+ },
+ {
+  "case": "click-8.1",
+  "base": "d17dbc2~1",
+  "head": "d17dbc2",
+  "subject": "start version 8.1.5",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 1,
+   "testFiles": 20,
+   "selectedFiles": 18,
+   "totalTests": 315,
+   "selectedTests": 313,
+   "fileReduction": 0.1
+  },
+  "changedSourceFiles": [
+   "src/click/__init__.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/click/__init__.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 18,
+   "tests": 313
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 18,
+  "falsePositiveTests": 313,
+  "totalTests": 315
+ },
+ {
+  "case": "click-8.1",
+  "base": "3d873a3~1",
+  "head": "3d873a3",
+  "subject": "release version 8.1.4",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 1,
+   "testFiles": 20,
+   "selectedFiles": 18,
+   "totalTests": 315,
+   "selectedTests": 313,
+   "fileReduction": 0.1
+  },
+  "changedSourceFiles": [
+   "src/click/__init__.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/click/__init__.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 18,
+   "tests": 313
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 18,
+  "falsePositiveTests": 313,
+  "totalTests": 315
+ },
+ {
+  "case": "click-8.1",
+  "base": "4cf7c6c~1",
+  "head": "4cf7c6c",
+  "subject": "completion works for expose_value=False",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 1,
+   "testFiles": 20,
+   "selectedFiles": 1,
+   "totalTests": 315,
+   "selectedTests": 30,
+   "fileReduction": 0.95
+  },
+  "changedSourceFiles": [
+   "src/click/shell_completion.py"
+  ],
+  "groundTruth": "coverage",
+  "truth": {
+   "tests": 7,
+   "files": 1
+  },
+  "selected": {
+   "files": 1,
+   "tests": 30
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 0,
+  "falsePositiveTests": 23,
+  "totalTests": 315
+ },
+ {
+  "case": "click-8.1",
+  "base": "ecb9983~1",
+  "head": "ecb9983",
+  "subject": "echo doesn't fail with no streams",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 6,
+   "testFiles": 20,
+   "selectedFiles": 20,
+   "totalTests": 315,
+   "selectedTests": 315,
+   "fileReduction": 0
+  },
+  "changedSourceFiles": [
+   "src/click/_compat.py",
+   "src/click/_termui_impl.py",
+   "src/click/utils.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/click/_compat.py",
+   "src/click/_termui_impl.py"
+  ],
+  "truth": {
+   "tests": 163,
+   "files": 14
+  },
+  "selected": {
+   "files": 20,
+   "tests": 315
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 6,
+  "falsePositiveTests": 152,
+  "totalTests": 315
+ },
+ {
+  "case": "click-8.1",
+  "base": "daca3cf~1",
+  "head": "daca3cf",
+  "subject": "remove app engine detection",
+  "mode": "targeted",
+  "reasons": [
+   "every changed component was traced through the dependency graph"
+  ],
+  "summary": {
+   "seeds": 2,
+   "testFiles": 20,
+   "selectedFiles": 15,
+   "totalTests": 314,
+   "selectedTests": 134,
+   "fileReduction": 0.25
+  },
+  "changedSourceFiles": [
+   "src/click/_compat.py"
+  ],
+  "groundTruth": "coverage-partial: changed lines also run at import time, outside any test context, so every test that imports the module is affected and per-test coverage cannot list them",
+  "importTimeFiles": [
+   "src/click/_compat.py"
+  ],
+  "truth": {
+   "tests": 0,
+   "files": 0
+  },
+  "selected": {
+   "files": 15,
+   "tests": 134
+  },
+  "falseNegativeFiles": [],
+  "falseNegativeTests": [],
+  "falseNegativeTestCount": 0,
+  "falsePositiveFiles": 15,
+  "falsePositiveTests": 134,
+  "totalTests": 314
+ }
+]
