@@ -188,6 +188,35 @@ describe("test selection", () => {
     expect(r.selected.find((s) => s.path === "t/test_a.py")).toMatchObject({ allTests: true });
   });
 
+  describe("per-test selection for JS and TS (opt-in)", () => {
+    const lib = "export function a() { return 1; }\nexport function b() { return 2; }\n";
+    const run = async (testSrc: string, fine: boolean) => {
+      const fx = new FixtureRepo();
+      fxs.push(fx);
+      const files = { "src/lib.ts": lib, "tests/lib.test.ts": testSrc };
+      const base = fx.commit("base", files);
+      const head = fx.commit("head", { ...files, "src/lib.ts": lib.replace("return 1", "return 11") });
+      const r = await selectTests(new GitRepo(fx.dir), base, head, { fineTests: fine });
+      return r.selected.find((s) => s.path === "tests/lib.test.ts");
+    };
+    const plain = `import { it, expect } from "vitest";\nimport { a, b } from "../src/lib";\n\nit("uses a", () => {\n  expect(a()).toBe(1);\n});\n\nit("uses b", () => {\n  expect(b()).toBe(2);\n});\n`;
+
+    it("is off by default: the whole file is selected", async () => {
+      expect(await run(plain, false)).toMatchObject({ allTests: true, tests: ["uses a", "uses b"] });
+    });
+    it("selects only the test callbacks that use the changed function", async () => {
+      expect(await run(plain, true)).toMatchObject({ allTests: false, tests: ["uses a"] });
+    });
+    it("keeps the whole file when the use is in shared setup", async () => {
+      const src = `import { it, expect, beforeEach } from "vitest";\nimport { a, b } from "../src/lib";\n\nlet v = 0;\nbeforeEach(() => {\n  v = a();\n});\n\nit("uses v", () => {\n  expect(v).toBe(1);\n});\n\nit("uses b", () => {\n  expect(b()).toBe(2);\n});\n`;
+      expect(await run(src, true)).toMatchObject({ allTests: true, tests: ["uses v", "uses b"] });
+    });
+    it("keeps the whole file when the use is at module level", async () => {
+      const src = `import { it, expect } from "vitest";\nimport { a, b } from "../src/lib";\n\nconst x = a();\n\nit("one", () => {\n  expect(x).toBe(1);\n});\n\nit("uses b", () => {\n  expect(b()).toBe(2);\n});\n`;
+      expect(await run(src, true)).toMatchObject({ allTests: true });
+    });
+  });
+
   it("selects by file when the graph cannot follow instance calls", async () => {
     const r = await scenario({ "src/klass.ts": `export class K {\n  run() { return 2; }\n}\n` }, { types: "off" });
     expect(r.selected.map((s) => s.path)).toEqual(["tests/klass.test.ts"]);

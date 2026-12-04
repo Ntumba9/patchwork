@@ -26,6 +26,13 @@ export interface SelectOptions {
    * validated on real projects; plugins and fixture overrides that name matching cannot see are why it is opt-in.
    */
   fineFixtures?: boolean;
+  /**
+   * Off by default. For JavaScript and TypeScript test files, select only the test callbacks that contain every
+   * confirmed use of the changed code, instead of the whole file. Falls back to the whole file whenever a use sits
+   * outside a test callback (imports, hooks, shared setup), the evidence list was truncated, or the link is not a
+   * direct reference.
+   */
+  fineTests?: boolean;
 }
 
 export type SelectionReason = "changed" | "support-file" | "depends" | "fixture" | "by-file";
@@ -84,7 +91,7 @@ function symbolOfNode(id: string): string | undefined {
 export async function selectTests(repo: GitRepo, baseRev: string, headRev: string, options: SelectOptions = {}): Promise<SelectionReport> {
   const maxDepth = options.maxDepth ?? 10;
   const run = await runImpact(repo, baseRev, headRev, { maxDepth, ...(options.cache ? { cache: options.cache } : {}), ...(options.maxFileBytes ? { maxFileBytes: options.maxFileBytes } : {}), ...(options.maxFiles ? { maxFiles: options.maxFiles } : {}), ...(options.types ? { types: options.types } : {}), ...(options.signal ? { signal: options.signal } : {}) });
-  return selectFromRun(run, maxDepth, { fineFixtures: options.fineFixtures === true });
+  return selectFromRun(run, maxDepth, { fineFixtures: options.fineFixtures === true, fineTests: options.fineTests === true });
 }
 
 /** Rules that make a targeted run unsafe to recommend. Each reason names what changed. */
@@ -112,7 +119,7 @@ function fullSuiteReasons(run: ImpactRun): string[] {
 }
 
 /** Selection from an impact run that already exists, so the analysis is not repeated. */
-export function selectFromRun(run: ImpactRun, maxDepth = 10, opts: { fineFixtures?: boolean } = {}): SelectionReport {
+export function selectFromRun(run: ImpactRun, maxDepth = 10, opts: { fineFixtures?: boolean; fineTests?: boolean } = {}): SelectionReport {
   const { report, diff, headSnap, headGraph, baseGraph } = run;
   const discovery = discoverTests(headSnap);
   const mapping = mapTests(headGraph, discovery);
@@ -134,6 +141,31 @@ export function selectFromRun(run: ImpactRun, maxDepth = 10, opts: { fineFixture
   };
   const allNames = (f: TestFile) => f.tests.map((t) => t.name);
 
+  /**
+   * Test callbacks of a JS/TS test file that contain every use of changed code, or undefined when that cannot be
+   * established and the whole file must run. Every impact must reach the file through a confirmed direct reference
+   * whose complete evidence list lies inside leaf test callbacks; any use in an import, hook, suite body or other
+   * shared setup, any truncated evidence, or any other kind of link keeps the file whole.
+   */
+  function narrowJsTests(path: string, file: TestFile, impacts: Impact[]): string[] | undefined {
+    const hit = new Set<string>();
+    for (const imp of impacts) {
+      const step = imp.chain.find((st) => pathOfNode(st.from) === path && pathOfNode(st.to) !== path);
+      if (!step || step.kind !== "REFERENCES" || step.confidence !== "CONFIRMED") return undefined;
+      const edge = headGraph.outgoing(step.from).find((e) => e.to === step.to && e.kind === step.kind && e.rule === step.rule);
+      if (!edge || edge.count > edge.evidence.length) return undefined;
+      const lines = edge.evidence.filter((e) => e.path === path).map((e) => e.line);
+      if (lines.length === 0 || lines.length !== edge.evidence.length) return undefined;
+      for (const line of lines) {
+        const inside = file.tests.filter((t) => t.line <= line && line <= t.endLine);
+        if (inside.length === 0) return undefined;
+        const innermost = inside.reduce((a, b) => (b.endLine - b.line < a.endLine - a.line ? b : a));
+        hit.add(innermost.name);
+      }
+    }
+    return hit.size > 0 ? file.tests.filter((t) => hit.has(t.name)).map((t) => t.name) : undefined;
+  }
+
   // 1. Tests that depend on a changed component, from the impact result.
   const byPath = new Map<string, Impact[]>();
   for (const i of report.impacts) if (testsByPath.has(i.path)) byPath.set(i.path, [...(byPath.get(i.path) ?? []), i]);
@@ -148,6 +180,13 @@ export function selectFromRun(run: ImpactRun, maxDepth = 10, opts: { fineFixture
       if (hit.length > 0) {
         allTests = hit.length === file.tests.length;
         names = hit.map((t) => t.name);
+      }
+    }
+    if (opts.fineTests === true && file.language !== "python") {
+      const narrowed = narrowJsTests(path, file, impacts);
+      if (narrowed) {
+        allTests = narrowed.length === file.tests.length;
+        names = narrowed;
       }
     }
     add({ path, reason: "depends", depth: best.depth, allTests, tests: names, because: best.because, confidence: best.confidence, chain: best.chain });
